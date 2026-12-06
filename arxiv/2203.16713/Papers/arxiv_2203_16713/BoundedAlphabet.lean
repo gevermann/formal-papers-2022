@@ -17,9 +17,9 @@ import Mathlib.Data.Fintype.Pi
 /-!
 # Lemma 3: a bounded alphabet bounds the number of guesses
 
-Lemma 3 of Lokshtanov–Subercaseaux, *Wordle is NP-hard* (`wordle.tex:340–352`): over an
-alphabet `Σ` of size `σ`, the guesser can always win within `σ` guesses, by always guessing a
-feasible word (a candidate consistent with all markings so far).
+Lemma 3 of Lokshtanov–Subercaseaux, *Wordle is NP-hard*: over an alphabet `Σ` of size `σ`, the
+guesser can always win within `σ` guesses, by always guessing a feasible word (a candidate
+consistent with all markings so far).
 
 The proof tracks the sets `S(i) = {w[i] : w feasible}`. After a feasible guess `g`, every `S(i)`
 either becomes the singleton `{g[i]}` (if `g[i]` is green) or loses the letter `g[i]`.

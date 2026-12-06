@@ -19,7 +19,7 @@ import Mathlib.Data.Fintype.Card
 # The game of Wordle
 
 Section 1 and the problem definition of Section 2 of Lokshtanov–Subercaseaux, *Wordle is
-NP-hard* (`wordle.tex:48–142`).
+NP-hard*.
 
 Words of length `k` over an alphabet `α` are functions `Fin k → α`. For a guess `p` and a secret
 word `w`, the *marking* `mark p w : Fin k → Color` follows the paper's procedure verbatim:

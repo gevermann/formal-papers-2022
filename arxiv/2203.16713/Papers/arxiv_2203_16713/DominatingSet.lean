@@ -17,7 +17,7 @@ import Mathlib.Data.Fintype.Card
 /-!
 # Theorem 2: words of length 5 and dominating sets
 
-The proof of Theorem 2 of Lokshtanov–Subercaseaux, *Wordle is NP-hard* (`wordle.tex:265–303`).
+The proof of Theorem 2 of Lokshtanov–Subercaseaux, *Wordle is NP-hard*.
 
 Let `G` be a `4`-regular graph. The alphabet is the vertex set, and the dictionary `D_G`
 contains, for every vertex `v`, two words of length `5`:

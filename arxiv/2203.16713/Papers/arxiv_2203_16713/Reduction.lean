@@ -17,8 +17,7 @@ import Mathlib.Data.Fintype.Card
 /-!
 # Theorem 1: the reduction from `Almost Set Cover`
 
-Lemma 1 and the proof of Theorem 1 of Lokshtanov–Subercaseaux, *Wordle is NP-hard*
-(`wordle.tex:165–263`).
+Lemma 1 and the proof of Theorem 1 of Lokshtanov–Subercaseaux, *Wordle is NP-hard*.
 
 An instance of `Almost Set Cover` is a family `F` of subsets of a universe, with union
 `U = ⋃ F` (`cover F`), and an integer `c`; it is positive if at most `c` sets of `F` cover all of

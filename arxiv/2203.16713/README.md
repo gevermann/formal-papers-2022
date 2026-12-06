@@ -34,10 +34,10 @@ Subercaseaux's *Wordle is NP-hard* (`arXiv:2203.16713v2`). It covers four parts 
 ## Scope
 
 This is a **partial** formalization. The paper's headline results are complexity statements:
-`NP`-hardness and `W[1]`-hardness of `Wordle` (Theorems 1 and 2), and polynomial-time
-solvability for a constant alphabet (Theorem 3). We formalize the mathematical correctness of the
-reductions (a `YES` instance maps to a `YES` instance and conversely) and the combinatorial
-lemmas. The following are **out of scope**:
+`NP`-hardness and `W[2]`-hardness of `Wordle` (Theorem 1), `NP`-hardness for fixed word length
+`k = 5` (Theorem 2), and polynomial-time solvability for a constant alphabet (Theorem 3). We
+formalize the mathematical correctness of the reductions (a `YES` instance maps to a `YES`
+instance and conversely) and the combinatorial lemmas. The following are **out of scope**:
 
 - complexity classes, polynomial-time and `FPT`-time computability of the reductions, membership
   of `Wordle` in `NP`, and the cited hardness of `Set Cover` and `Dominating Set`;
@@ -104,7 +104,7 @@ Non-vacuity witnesses are in `Papers/arxiv_2203_16713/NonVacuity.lean`, together
    the marker of every element-word gray. For `c ≥ 1`, which the paper's definition of
    `Almost Set Cover` assumes, `(F, c) ∈ Almost Set Cover` iff `(D'_F, c + 1) ∈ Wordle`
    (`thm_1_repaired`). The repaired reduction is still polynomial, so the `NP`- and
-   `W[1]`-hardness claims of Theorem 1 survive. The complexity-theoretic part is not formalized.
+   `W[2]`-hardness claims of Theorem 1 survive. The complexity-theoretic part is not formalized.
 
    The backward direction of the original reduction is correct (`thm_1_backward`). Our proof
    uses an adversary argument (`exists_touch_of_canWin`): after any guess, all element-words of
