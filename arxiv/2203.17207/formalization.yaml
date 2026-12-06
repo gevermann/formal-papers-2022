@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2203.17207"
+  description: "Lean 4 formalization of the combinatorial core of Park and Pham's proof of the Kahn-Kalai conjecture (arXiv:2203.17207v2): covers, p-smallness and the trivial lower bound mu_p(F) <= sum p^|S| (Section 1), minimum fragments and the key Lemma 2.1 with explicit constants via the specification argument (Section 2.1), and the deterministic iteration with Proposition 2.3 (Section 2.2)."
+  authors:
+    - "Formal Papers Contributor"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Proof of the Kahn-Kalai Conjecture"
+    authors:
+      - "Jinyoung Park"
+      - "Huy Tuan Pham"
+    id: "arxiv:2203.17207"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2022
+    url: "https://arxiv.org/abs/2203.17207"
+    source_category: "arxiv"
+    arxiv: "2203.17207"
+    arxiv_version: "v2"
+    submitted_date: "2022-03-31"
+    updated_date: "2023-04-13"
+
+classification:
+  arxiv:
+    - "math.CO"
+    - "cs.DM"
+    - "math.PR"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
