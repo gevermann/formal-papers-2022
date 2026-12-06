@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-2203.16713"
+  description: "Lean 4 formalization of the combinatorial core of Lokshtanov and Subercaseaux, Wordle is NP-hard (arXiv:2203.16713): the marking rule and the Wordle decision problem, Lemma 1 (Set Cover to Almost Set Cover), the backward direction of the Theorem 1 reduction with a counterexample to its forward direction and a repaired reduction proved in both directions, both bounds of the Theorem 2 dominating-set reduction, and Lemma 3 (sigma guesses suffice)."
+  authors:
+    - "Formal Papers Contributor"
+  license: "Apache-2.0"
+
+sources:
+  - title: "Wordle is NP-hard"
+    authors:
+      - "Daniel Lokshtanov"
+      - "Bernardo Subercaseaux"
+    id: "arxiv:2203.16713"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2022
+    url: "https://arxiv.org/abs/2203.16713"
+    source_category: "arxiv"
+    arxiv: "2203.16713"
+    arxiv_version: "v2"
+    submitted_date: "2022-03-30"
+    updated_date: "2022-05-14"
+
+classification:
+  arxiv:
+    - "cs.CC"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+
+status:
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+review:
+  status: "agent-reviewed"
