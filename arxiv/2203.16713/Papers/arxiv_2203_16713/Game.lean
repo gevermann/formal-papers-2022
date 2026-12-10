@@ -166,9 +166,9 @@ theorem markStep_green_mono {st : Fin k → Option Color} {j : Fin k}
     · rw [markStep_of_ne_some hwi hf]
       have hne : j ≠ j₀ := by
         rintro rfl
-        have := (yellowTarget_spec hf).2
-        rw [h] at this
-        exact absurd this (by simp)
+        have hnone := (yellowTarget_spec hf).right
+        rw [h] at hnone
+        exact absurd hnone (by simp)
       rw [Function.update_of_ne hne]; exact h
 
 theorem markStep_self_green {st : Fin k → Option Color} {i : Fin k} (h : w i = p i) :
@@ -190,7 +190,7 @@ theorem markStep_yellow_sound {st : Fin k → Option Color}
     · rw [markStep_of_ne_some hwi hf] at hj
       by_cases hj₀ : j = j₀
       · subst hj₀
-        exact ⟨i, (yellowTarget_spec hf).1.symm⟩
+        exact ⟨i, (yellowTarget_spec hf).left.symm⟩
       · rw [Function.update_of_ne hj₀] at hj; exact h j hj
 
 theorem markStep_yellow_mono {st : Fin k → Option Color} {j : Fin k}
@@ -205,9 +205,9 @@ theorem markStep_yellow_mono {st : Fin k → Option Color} {j : Fin k}
     · rw [markStep_of_ne_some hwi hf]
       have hne : j ≠ j₀ := by
         rintro rfl
-        have := (yellowTarget_spec hf).2
-        rw [h] at this
-        exact absurd this (by simp)
+        have hnone := (yellowTarget_spec hf).right
+        rw [h] at hnone
+        exact absurd hnone (by simp)
       rw [Function.update_of_ne hne]; exact h
 
 /-- Invariants of a single step are preserved along the fold. -/
@@ -305,11 +305,11 @@ theorem foldl_markStep_single {u : Fin k} (hstep : ∀ st i, i ≠ u → markSte
       l.foldl (markStep p w) st = if u ∈ l then markStep p w st u else st
   | [], _, _ => by simp
   | i :: l, st, hl => by
-    rw [List.nodup_cons] at hl
-    rw [List.foldl_cons, foldl_markStep_single hstep l _ hl.2]
+    obtain ⟨hi_not_mem, hl_nodup⟩ := List.nodup_cons.mp hl
+    rw [List.foldl_cons, foldl_markStep_single hstep l _ hl_nodup]
     by_cases hiu : i = u
     · subst hiu
-      simp [hl.1]
+      simp [hi_not_mem]
     · rw [hstep st i hiu]
       simp [List.mem_cons, Ne.symm hiu]
 
@@ -322,7 +322,7 @@ theorem mark_eq_of_single {u : Fin k} (hu : w u ≠ p u)
       if (List.finRange k).find? (fun j ↦ decide (p j = w u)) = some j then .yellow
       else .gray := by
   have hstep : ∀ st i, i ≠ u → markStep p w st i = st := fun st i hi ↦
-    markStep_eq_self (h i hi).1 (h i hi).2
+    markStep_eq_self (h i hi).left (h i hi).right
   funext j
   unfold mark markState
   rw [foldl_markStep_single hstep _ _ (List.nodup_finRange k),
@@ -362,7 +362,7 @@ theorem mark_eq_yellow_of_first {n : ℕ} {p w : Fin (n + 1) → α} (hp : Funct
       rw [List.find?_eq_none] at hf
       exact absurd (by simp [hj]) (hf j (List.mem_finRange j))
     · rw [markStep_of_ne_some h0 hf]
-      have : j₀ = j := hp ((yellowTarget_spec hf).1.trans hj.symm)
+      have : j₀ = j := hp ((yellowTarget_spec hf).left.trans hj.symm)
       subst this
       simp
   have := foldl_markStep_induction (p := p) (w := w) (fun st ↦ st j = some .yellow)
@@ -421,10 +421,10 @@ theorem canWin_of_card_le :
     refine canWin_of_card_le n _ ((Finset.filter_subset _ _).trans hC) ?_
     have hsub : (C.filter fun x ↦ mark g x = mark g w) ⊆ C.erase g := by
       intro x hx
-      rw [Finset.mem_filter] at hx
-      refine Finset.mem_erase.mpr ⟨?_, hx.1⟩
+      obtain ⟨hxC, hmx⟩ := Finset.mem_filter.mp hx
+      refine Finset.mem_erase.mpr ⟨?_, hxC⟩
       rintro rfl
-      exact hgw (mark_eq_mark_self_iff.mp hx.2.symm)
+      exact hgw (mark_eq_mark_self_iff.mp hmx.symm)
     have := Finset.card_le_card hsub
     rw [Finset.card_erase_of_mem hg] at this
     omega
@@ -458,17 +458,31 @@ theorem canWin_of_list {r : ℕ} :
     right
     refine canWin_of_list gs _ ((Finset.filter_subset _ _).trans hC)
       (fun g' hg' ↦ hgs g' (List.mem_cons_of_mem g hg')) fun w' hw' ↦ ?_
-    rw [Finset.mem_filter] at hw'
-    rcases h w' hw'.1 with h' | ⟨K, hK, hCK⟩
+    obtain ⟨hw'C, hmw'⟩ := Finset.mem_filter.mp hw'
+    rcases h w' hw'C with h' | ⟨K, hK, hCK⟩
     · rcases List.mem_cons.mp h' with rfl | h'
-      · exact absurd (mark_eq_mark_self_iff.mp hw'.2.symm) hgw
+      · exact absurd (mark_eq_mark_self_iff.mp hmw'.symm) hgw
       · exact Or.inl h'
     · refine Or.inr ⟨K, hK, fun x hx hxw ↦ ?_⟩
-      rw [Finset.mem_filter] at hx
-      refine hCK x hx.1 fun g' hg' ↦ ?_
+      obtain ⟨hxC, hmx⟩ := Finset.mem_filter.mp hx
+      refine hCK x hxC fun g' hg' ↦ ?_
       rcases List.mem_cons.mp hg' with rfl | hg'
-      · exact hx.2.trans hw'.2.symm
+      · exact hmx.trans hmw'.symm
       · exact hxw g' hg'
+
+/-- Winning within one guess is only possible when at most one candidate remains. -/
+theorem card_le_one_of_canWin_one {C : Finset (Fin k → α)} (h : CanWin D C 1) : C.card ≤ 1 := by
+  rcases canWin_succ.mp h with rfl | ⟨g, _, hw⟩
+  · simp
+  · refine Finset.card_le_one.mpr fun x hx y hy ↦ ?_
+    have eq_g : ∀ w ∈ C, g = w := fun w hwC ↦ by
+      rcases hw w hwC with rfl | h0
+      · rfl
+      · rw [canWin_zero] at h0
+        have hm := mem_filter_mark_self (C := C) (g := g) hwC
+        rw [h0] at hm
+        exact absurd hm (Finset.notMem_empty _)
+    exact (eq_g x hx).symm.trans (eq_g y hy)
 
 /-- **Adversary argument.** Let `e : β → word` be injective on `E`, with `e '' E ⊆ C`. Suppose
 that every guess `g ∈ D` *touches* a set `T g`, and that the secrets `e u` with `u ∈ E \ T g` are
@@ -495,47 +509,34 @@ theorem exists_touch_of_canWin {β : Type*} [DecidableEq β] (e : β → Fin k �
     by_cases hE1 : E.card ≤ 1
     · exact ⟨∅, Finset.empty_subset _, by simp, by simpa using hE1⟩
     obtain ⟨u₁, hu₁, u₂, hu₂, hne⟩ := Finset.one_lt_card.mp (not_le.mp hE1)
-    rcases canWin_succ.mp hC with hC0 | ⟨g, hg, hw⟩
-    · subst hC0; exact absurd (hE u₁ hu₁) (Finset.notMem_empty _)
-    by_cases hE' : (E \ T g).Nonempty
-    · obtain ⟨u, hu⟩ := hE'
-      have hu' := Finset.mem_sdiff.mp hu
-      rcases hw (e u) (hE u hu'.1) with hgu | hrest
-      · exact absurd hgu.symm (hT g hg u u hu'.2 hu'.2).1
-      obtain ⟨G', hG'D, hG'c, hG'⟩ := ih _ (E \ T g) (hinj.mono (by simp))
-        (fun v hv ↦ by
-          have hv' := Finset.mem_sdiff.mp hv
-          exact Finset.mem_filter.mpr ⟨hE v hv'.1, (hT g hg v u hv'.2 hu'.2).2⟩) hrest
-      refine ⟨insert g G', Finset.insert_subset hg hG'D, ?_, ?_⟩
-      · have := Finset.card_insert_le g G'
-        cases ℓ with
-        | zero =>
-          exfalso
-          rw [canWin_zero] at hrest
-          have := mem_filter_mark_self (C := C) (g := g) (hE u hu'.1)
-          rw [hrest] at this
-          exact Finset.notMem_empty _ this
-        | succ ℓ => omega
-      · refine le_trans (Finset.card_le_card ?_) hG'
-        intro v hv
-        simp only [Finset.mem_sdiff, Finset.biUnion_insert, Finset.mem_union, not_or] at hv ⊢
-        exact ⟨⟨hv.1, hv.2.1⟩, hv.2.2⟩
-    · rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hE'
-      refine ⟨{g}, Finset.singleton_subset_iff.mpr hg, ?_, ?_⟩
-      · cases ℓ with
-        | zero =>
-          exfalso
-          have key : ∀ u ∈ E, g = e u := by
-            intro u hu
-            rcases hw (e u) (hE u hu) with h | h
-            · exact h
-            · rw [canWin_zero] at h
-              have := mem_filter_mark_self (C := C) (g := g) (hE u hu)
-              rw [h] at this
-              exact absurd this (Finset.notMem_empty _)
-          exact hne (hinj hu₁ hu₂ ((key u₁ hu₁).symm.trans (key u₂ hu₂)))
-        | succ ℓ => simp
-      · rw [Finset.singleton_biUnion, Finset.sdiff_eq_empty_iff_subset.mpr hE']
+    cases ℓ with
+    | zero =>
+      exfalso
+      have hC1 := Finset.card_le_one.mp (card_le_one_of_canWin_one hC)
+      exact hne (hinj hu₁ hu₂ (hC1 (e u₁) (hE u₁ hu₁) (e u₂) (hE u₂ hu₂)))
+    | succ ℓ =>
+      rcases canWin_succ.mp hC with hC0 | ⟨g, hg, hw⟩
+      · subst hC0; exact absurd (hE u₁ hu₁) (Finset.notMem_empty _)
+      by_cases hE' : (E \ T g).Nonempty
+      · obtain ⟨u, hu⟩ := hE'
+        obtain ⟨huE, huT⟩ := Finset.mem_sdiff.mp hu
+        rcases hw (e u) (hE u huE) with hgu | hrest
+        · exact absurd hgu.symm (hT g hg u u huT huT).left
+        obtain ⟨G', hG'D, hG'c, hG'⟩ := ih _ (E \ T g) (hinj.mono (by simp))
+          (fun v hv ↦ by
+            obtain ⟨hvE, hvT⟩ := Finset.mem_sdiff.mp hv
+            exact Finset.mem_filter.mpr ⟨hE v hvE, (hT g hg v u hvT huT).right⟩) hrest
+        refine ⟨insert g G', Finset.insert_subset hg hG'D, ?_, ?_⟩
+        · have := Finset.card_insert_le g G'
+          omega
+        · refine le_trans (Finset.card_le_card ?_) hG'
+          intro v hv
+          simp only [Finset.mem_sdiff, Finset.biUnion_insert, Finset.mem_union, not_or] at hv ⊢
+          obtain ⟨hvE, hvTg, hvG'⟩ := hv
+          exact ⟨⟨hvE, hvTg⟩, hvG'⟩
+      · rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hE'
+        refine ⟨{g}, Finset.singleton_subset_iff.mpr hg, by simp, ?_⟩
+        rw [Finset.singleton_biUnion, Finset.sdiff_eq_empty_iff_subset.mpr hE']
         simp
 
 end Strategy

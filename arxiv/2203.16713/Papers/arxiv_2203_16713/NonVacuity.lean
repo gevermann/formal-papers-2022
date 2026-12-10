@@ -12,7 +12,6 @@ module
 
 public import Papers.arxiv_2203_16713.Reduction
 public import Papers.arxiv_2203_16713.DominatingSet
-public import Papers.arxiv_2203_16713.BoundedAlphabet
 
 /-!
 # Non-vacuity witnesses
@@ -36,7 +35,7 @@ namespace Papers.arxiv_2203_16713
 /-- **Non-vacuity of `thm_1_repaired`.** -/
 theorem thm_1_repaired_hyps :
     AlmostSetCover cexFamily 1 ∧ IsWordleYes (dictF' cexFamily) (1 + 1) :=
-  ⟨thm_1_counterexample.1, thm_1_repaired_forward le_rfl thm_1_counterexample.1⟩
+  ⟨thm_1_counterexample.left, thm_1_repaired_forward le_rfl thm_1_counterexample.left⟩
 
 /-- **Non-vacuity of `thm_1_backward`.** -/
 theorem thm_1_backward_hyps : IsWordleYes (dictF cexFamily) (2 + 1) :=
@@ -54,7 +53,7 @@ theorem thm_2_hyps : (⊤ : SimpleGraph (Fin 5)).IsRegularOfDegree 4 ∧
 /-- The upper bound of Theorem 2 for `K₅`: the guesser wins within `5` guesses. -/
 theorem thm_2_example : ∃ nb, IsNbEnum (⊤ : SimpleGraph (Fin 5)) nb ∧
     IsWordleYes (dictG nb) (#({0} : Finset (Fin 5)) + 4) := by
-  obtain ⟨nb, hnb⟩ := exists_isNbEnum thm_2_hyps.1
-  exact ⟨nb, hnb, thm_2_upper hnb thm_2_hyps.2⟩
+  obtain ⟨nb, hnb⟩ := exists_isNbEnum thm_2_hyps.left
+  exact ⟨nb, hnb, thm_2_upper hnb thm_2_hyps.right⟩
 
 end Papers.arxiv_2203_16713

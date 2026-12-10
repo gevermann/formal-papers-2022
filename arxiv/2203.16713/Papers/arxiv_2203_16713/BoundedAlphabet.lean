@@ -73,7 +73,7 @@ theorem canWin_of_card_image_le {D : Finset (Fin k → α)} :
     refine ih _ ((filter_subset _ _).trans hCD) (fun i ↦ ?_) (fun _ ↦ hℓ)
     have hgreen : ∀ x ∈ C.filter (fun x ↦ mark g x = mark g w), (g i = x i ↔ g i = w i) := by
       intro x hx
-      rw [← mark_eq_green_iff, ← mark_eq_green_iff, (mem_filter.mp hx).2]
+      rw [← mark_eq_green_iff, ← mark_eq_green_iff, (mem_filter.mp hx).right]
     by_cases hwi : g i = w i
     · refine le_trans (card_le_one.mpr fun a ha b hb ↦ ?_) hℓ
       obtain ⟨x, hx, rfl⟩ := mem_image.mp ha
@@ -84,7 +84,7 @@ theorem canWin_of_card_image_le {D : Finset (Fin k → α)} :
         intro a ha
         obtain ⟨x, hx, rfl⟩ := mem_image.mp ha
         refine mem_erase.mpr ⟨fun h ↦ hwi ((hgreen x hx).mp h.symm), ?_⟩
-        exact mem_image_of_mem _ (mem_filter.mp hx).1
+        exact mem_image_of_mem _ (mem_filter.mp hx).left
       have := card_le_card hsub
       rw [card_erase_of_mem (mem_image_of_mem _ hg)] at this
       have := hcard i

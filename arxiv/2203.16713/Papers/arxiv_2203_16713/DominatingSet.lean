@@ -48,8 +48,11 @@ namespace Papers.arxiv_2203_16713
 variable {V : Type*} (G : SimpleGraph V)
 
 /-- `nb v` lists the four neighbours of `v` without repetition. -/
-def IsNbEnum (nb : V → Fin 4 → V) : Prop :=
-  ∀ v, Function.Injective (nb v) ∧ ∀ u, G.Adj v u ↔ ∃ j, nb v j = u
+structure IsNbEnum (nb : V → Fin 4 → V) : Prop where
+  /-- The four neighbours of `v` are distinct. -/
+  inj : ∀ v, Function.Injective (nb v)
+  /-- `u` is adjacent to `v` iff it appears in `nb v`. -/
+  adj_iff : ∀ v u, G.Adj v u ↔ ∃ j, nb v j = u
 
 /-- The word `w_v`: the vertex `v` followed by its neighbours. -/
 def wordV (nb : V → Fin 4 → V) (v : V) : Fin 5 → V := Fin.cons v (nb v)
@@ -68,7 +71,7 @@ variable {G}
 
 theorem isNbEnum_iff {nb : V → Fin 4 → V} :
     IsNbEnum G nb ↔ ∀ v, Function.Injective (nb v) ∧ ∀ u, G.Adj v u ↔ ∃ j, nb v j = u :=
-  Iff.rfl
+  ⟨fun h v ↦ ⟨h.inj v, h.adj_iff v⟩, fun h ↦ ⟨fun v ↦ (h v).left, fun v ↦ (h v).right⟩⟩
 
 theorem isDominating_iff {S : Finset V} : IsDominating G S ↔ ∀ u, u ∈ S ∨ ∃ v ∈ S, G.Adj v u :=
   Iff.rfl
@@ -79,8 +82,8 @@ theorem exists_isNbEnum [Fintype V] [DecidableRel G.Adj] (h : G.IsRegularOfDegre
   classical
   have hcard : ∀ v, #(G.neighborFinset v) = 4 := fun v ↦ by
     rw [G.card_neighborFinset_eq_degree, h v]
-  refine ⟨fun v j ↦ ((G.neighborFinset v).equivFinOfCardEq (hcard v)).symm j, fun v ↦
-    ⟨fun j j' hj ↦ ?_, fun u ↦ ⟨fun hu ↦ ?_, ?_⟩⟩⟩
+  refine ⟨fun v j ↦ ((G.neighborFinset v).equivFinOfCardEq (hcard v)).symm j,
+    ⟨fun v j j' hj ↦ ?_, fun v u ↦ ⟨fun hu ↦ ?_, ?_⟩⟩⟩
   · exact ((G.neighborFinset v).equivFinOfCardEq (hcard v)).symm.injective (Subtype.ext hj)
   · refine ⟨(G.neighborFinset v).equivFinOfCardEq (hcard v)
       ⟨u, (G.mem_neighborFinset v u).mpr hu⟩, ?_⟩
@@ -104,7 +107,7 @@ theorem mem_dictG [Fintype V] [DecidableEq V] {x : Fin 5 → V} :
   simp [dictG]
 
 theorem adj_nb (hnb : IsNbEnum G nb) (v : V) (j : Fin 4) : G.Adj v (nb v j) :=
-  ((hnb v).2 _).mpr ⟨j, rfl⟩
+  (hnb.adj_iff v _).mpr ⟨j, rfl⟩
 
 /-- The letters of `w_v` are `v` and its neighbours. -/
 theorem exists_wordV_eq_iff (hnb : IsNbEnum G nb) {v u : V} :
@@ -116,7 +119,7 @@ theorem exists_wordV_eq_iff (hnb : IsNbEnum G nb) {v u : V} :
     · right; rw [wordV_succ]; exact adj_nb hnb v j
   · rintro (rfl | hu)
     · exact ⟨0, wordV_zero _⟩
-    · obtain ⟨j, rfl⟩ := ((hnb v).2 u).mp hu
+    · obtain ⟨j, rfl⟩ := (hnb.adj_iff v u).mp hu
       exact ⟨j.succ, wordV_succ _ _⟩
 
 /-- The letters of `w_v` are distinct. -/
@@ -136,7 +139,7 @@ theorem wordV_injective (hnb : IsNbEnum G nb) (v : V) : Function.Injective (word
       exact absurd h (adj_nb hnb v j).ne'
     | succ j' =>
       rw [wordV_succ, wordV_succ] at h
-      rw [(hnb v).1 h]
+      rw [hnb.inj v h]
 
 theorem wordV_ne_wordC (hnb : IsNbEnum G nb) (v u : V) : wordV nb v ≠ wordC u := by
   intro h
@@ -199,22 +202,82 @@ theorem thm_2_lower [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {ℓ : ℕ
       have := card_image_le (s := G') (f := fun g ↦ g 0)
       omega
 
+theorem card_image_nb [DecidableEq V] (hnb : IsNbEnum G nb) (u : V) :
+    #(univ.image (nb u)) = 4 := by
+  rw [card_image_of_injective _ (hnb.inj u)]
+  simp
+
+theorem mem_image_nb_of_adj [DecidableEq V] (hnb : IsNbEnum G nb) {u y : V} (h : G.Adj u y) :
+    y ∈ univ.image (nb u) := by
+  obtain ⟨j, rfl⟩ := (hnb.adj_iff u y).mp h
+  exact mem_image_of_mem _ (mem_univ j)
+
+theorem card_erase_image_nb [DecidableEq V] (hnb : IsNbEnum G nb) {u v : V} (hvu : G.Adj v u) :
+    #((univ.image (nb u)).erase v) = 3 := by
+  rw [card_erase_of_mem (mem_image_nb_of_adj hnb hvu.symm), card_image_nb hnb u]
+
+/-- Single-guess narrowing for secret `w_u` when guessing a neighbour `w_v` (`v ~ u`). -/
+theorem mem_candidates_of_mark_wordV [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb)
+    {u v : V} (hvu : G.Adj v u) {x : Fin 5 → V} (hxD : x ∈ dictG nb)
+    (hmx : mark (wordV nb v) x = mark (wordV nb v) (wordV nb u)) :
+    x ∈ insert (wordV nb u) (((univ.image (nb u)).erase v).image (wordV nb)) := by
+  obtain ⟨j, hj⟩ := (hnb.adj_iff v u).mp hvu
+  have hyellow : mark (wordV nb v) (wordV nb u) j.succ = .yellow := by
+    refine mark_eq_yellow_of_first (wordV_injective hnb v) ?_ ?_ ?_
+    · rw [wordV_zero, wordV_zero]; exact hvu.ne'
+    · rw [wordV_succ, wordV_zero, hj]
+    · rw [wordV_succ, wordV_succ, hj]; exact (adj_nb hnb u j).ne'
+  have hyx : mark (wordV nb v) x j.succ = .yellow := by rw [hmx]; exact hyellow
+  obtain ⟨⟨i, hi⟩, hne⟩ := exists_eq_of_mark_eq_yellow hyx
+  rw [wordV_succ, hj] at hi hne
+  rcases mem_dictG.mp hxD with ⟨y, rfl⟩ | ⟨y, rfl⟩
+  · rcases (exists_wordV_eq_iff hnb).mp ⟨i, hi⟩ with rfl | hyu
+    · exact mem_insert_self _ _
+    · refine mem_insert_of_mem (mem_image.mpr ⟨y, mem_erase.mpr ⟨?_, ?_⟩, rfl⟩)
+      · rintro rfl
+        exact hvu.ne (wordV_inj (mark_eq_mark_self_iff.mp hmx.symm))
+      · exact mem_image_nb_of_adj hnb hyu.symm
+  · rw [wordC_apply] at hi hne
+    exact absurd hi hne.symm
+
+/-- Single-guess narrowing for secret `w'_u` when guessing `w_u` itself. -/
+theorem eq_wordC_of_mark_wordV_self [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb)
+    {u : V} {x : Fin 5 → V} (hxD : x ∈ dictG nb)
+    (hmx : mark (wordV nb u) x = mark (wordV nb u) (wordC u)) :
+    x = wordC u := by
+  have h0 := (eq_iff_of_mark_eq hmx 0).mpr (by rw [wordV_zero, wordC_apply])
+  rw [wordV_zero] at h0
+  rcases mem_dictG.mp hxD with ⟨y, rfl⟩ | ⟨y, rfl⟩
+  · rw [wordV_zero] at h0
+    subst h0
+    exact absurd (mark_eq_mark_self_iff.mp hmx.symm) (wordV_ne_wordC hnb _ _)
+  · rw [wordC_apply] at h0
+    rw [h0]
+
+/-- Single-guess narrowing for secret `w'_u` when guessing a neighbour `w_v` (`v ~ u`). -/
+theorem mem_candidates_of_mark_wordC [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb)
+    {u v : V} (hvu : G.Adj v u) {x : Fin 5 → V} (hxD : x ∈ dictG nb)
+    (hmx : mark (wordV nb v) x = mark (wordV nb v) (wordC u)) :
+    x ∈ insert (wordC u) (((univ.image (nb u)).erase v).image (wordV nb)) := by
+  obtain ⟨j, hj⟩ := (hnb.adj_iff v u).mp hvu
+  have hgr := (eq_iff_of_mark_eq hmx j.succ).mpr (by rw [wordV_succ, wordC_apply, hj])
+  rw [wordV_succ, hj] at hgr
+  rcases mem_dictG.mp hxD with ⟨y, rfl⟩ | ⟨y, rfl⟩
+  · rw [wordV_succ] at hgr
+    refine mem_insert_of_mem (mem_image.mpr ⟨y, mem_erase.mpr ⟨?_, ?_⟩, rfl⟩)
+    · rintro rfl
+      exact wordV_ne_wordC hnb _ _ (mark_eq_mark_self_iff.mp hmx.symm)
+    · exact mem_image_nb_of_adj hnb (by rw [hgr]; exact (adj_nb hnb y j).symm)
+  · rw [wordC_apply] at hgr
+    rw [← hgr]
+    exact mem_insert_self _ _
+
 /-- **Theorem 2, upper bound: `W(D_G) ≤ γ(G) + 4`.** If `S` is a dominating set of the
 `4`-regular graph `G`, then guessing the words `w_v` (`v ∈ S`) leaves at most four candidates
 for every secret not yet guessed, so the guesser wins within `|S| + 4` guesses. -/
 theorem thm_2_upper [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {S : Finset V}
     (hS : IsDominating G S) : IsWordleYes (dictG nb) (#S + 4) := by
   rw [isWordleYes_iff]
-  set N : V → Finset V := fun u ↦ univ.image (nb u)
-  have hN : ∀ u, #(N u) = 4 := by
-    intro u
-    simp only [N]
-    rw [card_image_of_injective _ (hnb u).1]
-    simp
-  have hmemN : ∀ u y, G.Adj u y → y ∈ N u := by
-    intro u y h
-    obtain ⟨j, rfl⟩ := ((hnb u).2 y).mp h
-    exact mem_image_of_mem _ (mem_univ j)
   set gs := S.toList.map (wordV nb)
   have hgsD : ∀ g ∈ gs, g ∈ dictG nb := by
     intro g hg
@@ -225,79 +288,24 @@ theorem thm_2_upper [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {S : Finse
   have hlen : gs.length = #S := by simp [gs]
   rw [← hlen]
   refine canWin_of_list gs (dictG nb) subset_rfl hgsD fun w hw ↦ ?_
-  -- the consistent candidates lie in a set of at most four words
-  have hbound : ∀ (y : Fin 5 → V) (A : Finset V), #A ≤ 3 →
-      (∀ x ∈ dictG nb, (∀ g ∈ gs, mark g x = mark g w) → x ∈ insert y (A.image (wordV nb))) →
-      ∃ K : Finset (Fin 5 → V), #K ≤ 4 ∧
-        ∀ x ∈ dictG nb, (∀ g ∈ gs, mark g x = mark g w) → x ∈ K := by
-    intro y A hA hK
-    refine ⟨insert y (A.image (wordV nb)), (card_insert_le _ _).trans ?_, hK⟩
-    have := card_image_le (s := A) (f := wordV nb)
+  have hcard4 : ∀ (y : Fin 5 → V) (u v : V), G.Adj v u →
+      #(insert y (((univ.image (nb u)).erase v).image (wordV nb))) ≤ 4 := by
+    intro y u v hvu
+    have h1 := card_insert_le y (((univ.image (nb u)).erase v).image (wordV nb))
+    have h2 := card_image_le (s := (univ.image (nb u)).erase v) (f := wordV nb)
+    have h3 := card_erase_image_nb hnb hvu
     omega
-  have hcardErase : ∀ u v, G.Adj v u → #((N u).erase v) ≤ 3 := by
-    intro u v hvu
-    rw [card_erase_of_mem (hmemN u v hvu.symm), hN]
-  -- the guess `g ∈ gs` gives `g = x` (all green) only for the secret itself
-  have hself : ∀ v ∈ S, ∀ x, (∀ g ∈ gs, mark g x = mark g w) →
-      x = wordV nb v → wordV nb v = w := by
-    intro v hv x hx hxv
-    have := hx _ (hmem v hv)
-    rw [hxv] at this
-    exact mark_eq_mark_self_iff.mp this.symm
   rcases mem_dictG.mp hw with ⟨u, rfl⟩ | ⟨u, rfl⟩
-  · -- the secret is `w_u`
-    by_cases hu : u ∈ S
+  · by_cases hu : u ∈ S
     · exact Or.inl (hmem u hu)
-    right
-    obtain ⟨v, hvS, hvu⟩ := (hS u).resolve_left hu
-    obtain ⟨j, hj⟩ := ((hnb v).2 u).mp hvu
-    have hyellow : mark (wordV nb v) (wordV nb u) j.succ = .yellow := by
-      refine mark_eq_yellow_of_first (wordV_injective hnb v) ?_ ?_ ?_
-      · rw [wordV_zero, wordV_zero]; exact hvu.ne'
-      · rw [wordV_succ, wordV_zero, hj]
-      · rw [wordV_succ, wordV_succ, hj]; exact (adj_nb hnb u j).ne'
-    refine hbound (wordV nb u) ((N u).erase v) (hcardErase u v hvu) fun x hxD hx ↦ ?_
-    have hmx := hx _ (hmem v hvS)
-    have hyx : mark (wordV nb v) x j.succ = .yellow := by rw [hmx]; exact hyellow
-    obtain ⟨⟨i, hi⟩, hne⟩ := exists_eq_of_mark_eq_yellow hyx
-    rw [wordV_succ, hj] at hi hne
-    rcases mem_dictG.mp hxD with ⟨y, rfl⟩ | ⟨y, rfl⟩
-    · rcases (exists_wordV_eq_iff hnb).mp ⟨i, hi⟩ with rfl | hyu
-      · exact mem_insert_self _ _
-      · refine mem_insert_of_mem (mem_image.mpr ⟨y, mem_erase.mpr ⟨?_, ?_⟩, rfl⟩)
-        · rintro rfl
-          exact hu (wordV_inj (hself y hvS _ hx rfl) ▸ hvS)
-        · exact hmemN u y hyu.symm
-    · rw [wordC_apply] at hi hne
-      exact absurd hi hne.symm
-  · -- the secret is `w'_u`
-    right
-    by_cases hu : u ∈ S
-    · refine hbound (wordC u) ∅ (by simp) fun x hxD hx ↦ ?_
-      have hmx := hx _ (hmem u hu)
-      have h0 := (eq_iff_of_mark_eq hmx 0).mpr (by rw [wordV_zero, wordC_apply])
-      rw [wordV_zero] at h0
-      rcases mem_dictG.mp hxD with ⟨y, rfl⟩ | ⟨y, rfl⟩
-      · rw [wordV_zero] at h0
-        subst h0
-        exact absurd (hself u hu _ hx rfl) (wordV_ne_wordC hnb _ _)
-      · rw [wordC_apply] at h0
-        rw [← h0]
-        exact mem_insert_self _ _
     · obtain ⟨v, hvS, hvu⟩ := (hS u).resolve_left hu
-      obtain ⟨j, hj⟩ := ((hnb v).2 u).mp hvu
-      refine hbound (wordC u) ((N u).erase v) (hcardErase u v hvu) fun x hxD hx ↦ ?_
-      have hmx := hx _ (hmem v hvS)
-      have hgr := (eq_iff_of_mark_eq hmx j.succ).mpr (by rw [wordV_succ, wordC_apply, hj])
-      rw [wordV_succ, hj] at hgr
-      rcases mem_dictG.mp hxD with ⟨y, rfl⟩ | ⟨y, rfl⟩
-      · rw [wordV_succ] at hgr
-        refine mem_insert_of_mem (mem_image.mpr ⟨y, mem_erase.mpr ⟨?_, ?_⟩, rfl⟩)
-        · rintro rfl
-          exact wordV_ne_wordC hnb _ _ (hself y hvS _ hx rfl)
-        · exact hmemN u y (by rw [hgr]; exact (adj_nb hnb y j).symm)
-      · rw [wordC_apply] at hgr
-        rw [← hgr]
-        exact mem_insert_self _ _
+      exact Or.inr ⟨_, hcard4 _ u v hvu, fun x hxD hx ↦
+        mem_candidates_of_mark_wordV hnb hvu hxD (hx _ (hmem v hvS))⟩
+  · by_cases hu : u ∈ S
+    · exact Or.inr ⟨{wordC u}, by simp, fun x hxD hx ↦
+        mem_singleton.mpr (eq_wordC_of_mark_wordV_self hnb hxD (hx _ (hmem u hu)))⟩
+    · obtain ⟨v, hvS, hvu⟩ := (hS u).resolve_left hu
+      exact Or.inr ⟨_, hcard4 _ u v hvu, fun x hxD hx ↦
+        mem_candidates_of_mark_wordC hnb hvu hxD (hx _ (hmem v hvS))⟩
 
 end Papers.arxiv_2203_16713

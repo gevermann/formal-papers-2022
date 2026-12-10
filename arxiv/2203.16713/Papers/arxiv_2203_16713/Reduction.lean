@@ -116,7 +116,7 @@ theorem lemma_1 (F : Finset (Finset β)) (c : ℕ) :
     · have hsub : F₀.image (fun S ↦ S ×ˢ (univ : Finset Bool)) ⊆ G₀ := by
         intro T hT
         obtain ⟨S, hS, rfl⟩ := mem_image.mp hT
-        exact (mem_filter.mp hS).2
+        exact (mem_filter.mp hS).right
       rw [← card_image_of_injective _ doubleSet_injective]
       exact (card_le_card hsub).trans hc
     · intro u hu
@@ -126,7 +126,7 @@ theorem lemma_1 (F : Finset (Finset β)) (c : ℕ) :
         refine mem_sdiff.mpr ⟨mem_cover_doubleFamily.mpr hu, fun h ↦ hu₀ ?_⟩
         obtain ⟨T, hT, huT⟩ := mem_cover.mp h
         obtain ⟨S, hS, rfl⟩ := mem_image.mp (hG₀ hT)
-        exact mem_cover.mpr ⟨S, mem_filter.mpr ⟨hS, hT⟩, (mem_product.mp huT).1⟩
+        exact mem_cover.mpr ⟨S, mem_filter.mpr ⟨hS, hT⟩, (mem_product.mp huT).left⟩
       have h2 : ({(u, true), (u, false)} : Finset (β × Bool)) ⊆
           cover (doubleFamily F) \ cover G₀ := by
         intro x hx
@@ -136,6 +136,20 @@ theorem lemma_1 (F : Finset (Finset β)) (c : ℕ) :
       have := card_le_card h2
       rw [card_pair (by simp)] at this
       omega
+
+/-- Every positive `Almost Set Cover` instance on a nonempty family with `c ≥ 1` admits a
+nonempty almost-cover. -/
+theorem exists_nonempty_almostSetCover {F : Finset (Finset β)} {c : ℕ} (hF : F.Nonempty)
+    (hc : 1 ≤ c) (h : AlmostSetCover F c) :
+    ∃ F₁ ⊆ F, F₁.Nonempty ∧ #F₁ ≤ c ∧ #(cover F \ cover F₁) ≤ 1 := by
+  obtain ⟨F₀, hF₀, hF₀c, hF₀cov⟩ := h
+  rcases F₀.eq_empty_or_nonempty with rfl | hF₀ne
+  · obtain ⟨S₁, hS₁⟩ := hF
+    refine ⟨{S₁}, singleton_subset_iff.mpr hS₁, singleton_nonempty _, by simpa using hc, ?_⟩
+    refine le_trans (card_le_card (sdiff_subset_sdiff subset_rfl ?_)) hF₀cov
+    intro u hu
+    simp [cover] at hu
+  · exact ⟨F₀, hF₀, hF₀ne, hF₀c, hF₀cov⟩
 
 end SetCover
 
@@ -203,6 +217,62 @@ theorem mem_dictF' {F : Finset (Finset (Fin n))} {x : Fin (n + 1) → Sym n} :
 
 /-! ### The backward direction -/
 
+/-- Two element-words untouched by `g` (i.e. `g (π u) ≠ 1`, `g (π v) ≠ 1`) are both distinct
+from `g` and receive the same marking from `g`. -/
+theorem untouched_ne_and_mark_eq {k : ℕ} {F : Finset (Finset (Fin n))}
+    (π : Fin n → Fin k) (e : Fin n → Fin k → Sym n) (sw : Finset (Fin n) → Fin k → Sym n)
+    (he : ∀ u i, e u i = if i = π u then .one else .s u) (hs' : ∀ S i u, sw S i ≠ .s u)
+    {g : Fin k → Sym n} (hg : g ∈ (cover F).image e ∪ F.image sw)
+    {u v : Fin n} (hu : g (π u) ≠ .one) (hv : g (π v) ≠ .one) :
+    e u ≠ g ∧ mark g (e u) = mark g (e v) := by
+  have heu : ∀ x, e x (π x) = .one := fun x ↦ by rw [he, ite_eq_left rfl]
+  have hnos : ∀ x, g (π x) ≠ .one → ∀ j, g j ≠ .s x := by
+    intro x hx j hj
+    rcases mem_union.mp hg with h | h
+    · obtain ⟨y, -, rfl⟩ := mem_image.mp h
+      rw [he] at hj
+      by_cases hjy : j = π y
+      · rw [ite_eq_left hjy] at hj
+        exact absurd hj (by simp)
+      · rw [ite_eq_right hjy] at hj
+        cases hj
+        exact hx (heu _)
+    · obtain ⟨S, -, rfl⟩ := mem_image.mp h
+      exact hs' S j x hj
+  have hsingle : ∀ x, g (π x) ≠ .one → (e x (π x) ≠ g (π x) ∧
+      ∀ i, i ≠ π x → e x i ≠ g i ∧ ∀ j, g j ≠ e x i) := by
+    intro x hx
+    refine ⟨by rw [heu]; exact Ne.symm hx, fun i hi ↦ ?_⟩
+    rw [he, ite_eq_right hi]
+    exact ⟨fun h' ↦ hnos x hx i h'.symm, fun j ↦ hnos x hx j⟩
+  refine ⟨fun hug ↦ hu (by rw [← hug]; exact heu u), ?_⟩
+  obtain ⟨hu1, hu2⟩ := hsingle u hu
+  obtain ⟨hv1, hv2⟩ := hsingle v hv
+  exact mark_eq_mark_of_single hu1 hu2 hv1 hv2 (by rw [heu, heu])
+
+/-- Every word in the dictionary touches only elements belonging to a single set of `F`. -/
+theorem exists_set_superset_touch {k : ℕ} {F : Finset (Finset (Fin n))}
+    (π : Fin n → Fin k) (hπ : Function.Injective π) (e : Fin n → Fin k → Sym n)
+    (sw : Finset (Fin n) → Fin k → Sym n)
+    (he : ∀ u i, e u i = if i = π u then .one else .s u)
+    (hs : ∀ S u, sw S (π u) = .one ↔ u ∈ S)
+    {g : Fin k → Sym n} (hg : g ∈ (cover F).image e ∪ F.image sw) :
+    ∃ S ∈ F, (univ.filter fun u ↦ g (π u) = .one) ⊆ S := by
+  rcases mem_union.mp hg with h | h
+  · obtain ⟨y, hy, rfl⟩ := mem_image.mp h
+    obtain ⟨S, hS, hyS⟩ := mem_cover.mp hy
+    refine ⟨S, hS, fun u hu ↦ ?_⟩
+    simp only [mem_filter, mem_univ, true_and] at hu
+    rw [he] at hu
+    by_cases h' : π u = π y
+    · rw [hπ h']; exact hyS
+    · rw [ite_eq_right h'] at hu
+      exact absurd hu (by simp)
+  · obtain ⟨S, hS, rfl⟩ := mem_image.mp h
+    refine ⟨S, hS, fun u hu ↦ ?_⟩
+    simp only [mem_filter, mem_univ, true_and] at hu
+    exact (hs S u).mp hu
+
 /-- The backward direction, for any dictionary of element-words and set-words placed at the
 positions `π u`. -/
 theorem almostSetCover_of_canWin {k : ℕ} {F : Finset (Finset (Fin n))} {c : ℕ}
@@ -215,71 +285,30 @@ theorem almostSetCover_of_canWin {k : ℕ} {F : Finset (Finset (Fin n))} {c : �
   classical
   set D := (cover F).image e ∪ F.image sw
   set T : (Fin k → Sym n) → Finset (Fin n) := fun g ↦ univ.filter fun u ↦ g (π u) = .one
-  have heu : ∀ u, e u (π u) = .one := fun u ↦ by rw [he, ite_eq_left rfl]
-  have hmemD : ∀ g ∈ D, (∃ u ∈ cover F, e u = g) ∨ ∃ S ∈ F, sw S = g := by
-    intro g hg
-    simpa [D] using hg
   have hT : ∀ g ∈ D, ∀ u v : Fin n, u ∉ T g → v ∉ T g →
       e u ≠ g ∧ mark g (e u) = mark g (e v) := by
     intro g hg u v hu hv
-    -- the letters `s_u` (for `u ∉ T g`) do not occur in `g`
-    have hnos : ∀ x, x ∉ T g → ∀ j, g j ≠ .s x := by
-      intro x hx j hj
-      simp only [T, mem_filter, mem_univ, true_and] at hx
-      rcases hmemD g hg with ⟨y, -, rfl⟩ | ⟨S, -, rfl⟩
-      · rw [he] at hj
-        by_cases hjy : j = π y
-        · rw [ite_eq_left hjy] at hj
-          exact absurd hj (by simp)
-        · rw [ite_eq_right hjy] at hj
-          cases hj
-          exact hx (heu _)
-      · exact hs' S j x hj
-    have hsingle : ∀ x, x ∉ T g → (e x (π x) ≠ g (π x) ∧
-        ∀ i, i ≠ π x → e x i ≠ g i ∧ ∀ j, g j ≠ e x i) := by
-      intro x hx
-      have hx' : g (π x) ≠ .one := by simpa [T] using hx
-      refine ⟨by rw [heu]; exact Ne.symm hx', fun i hi ↦ ?_⟩
-      rw [he, ite_eq_right hi]
-      exact ⟨fun h' ↦ hnos x hx i h'.symm, fun j ↦ hnos x hx j⟩
-    refine ⟨fun hug ↦ hu (by
-      simp only [T, mem_filter, mem_univ, true_and]
-      rw [← hug]
-      exact heu u), ?_⟩
-    obtain ⟨hu1, hu2⟩ := hsingle u hu
-    obtain ⟨hv1, hv2⟩ := hsingle v hv
-    exact mark_eq_mark_of_single hu1 hu2 hv1 hv2 (by rw [heu, heu])
+    simp only [T, mem_filter, mem_univ, true_and] at hu hv
+    exact untouched_ne_and_mark_eq π e sw he hs' hg hu hv
   have hinj : Set.InjOn e (cover F : Set (Fin n)) := by
     intro u _ v _ huv
-    have := congrFun huv (π u)
-    rw [heu, he] at this
+    have hpi := congrFun huv (π u)
+    rw [he, ite_eq_left rfl, he] at hpi
     by_cases h' : π u = π v
     · exact hπ h'
-    · rw [ite_eq_right h'] at this
-      exact absurd this (by simp)
+    · rw [ite_eq_right h'] at hpi
+      exact absurd hpi (by simp)
   obtain ⟨G, hGD, hGc, hG⟩ := exists_touch_of_canWin e T hT (c + 1) D (cover F) hinj
     (fun u hu ↦ mem_union_left _ (mem_image_of_mem e hu)) h
-  have hchoose : ∀ g ∈ D, ∃ S ∈ F, T g ⊆ S := by
-    intro g hg
-    rcases hmemD g hg with ⟨y, hy, rfl⟩ | ⟨S, hS, rfl⟩
-    · obtain ⟨S, hS, hyS⟩ := mem_cover.mp hy
-      refine ⟨S, hS, fun u hu ↦ ?_⟩
-      simp only [T, mem_filter, mem_univ, true_and] at hu
-      rw [he] at hu
-      by_cases h' : π u = π y
-      · rw [hπ h']; exact hyS
-      · rw [ite_eq_right h'] at hu
-        exact absurd hu (by simp)
-    · refine ⟨S, hS, fun u hu ↦ ?_⟩
-      simp only [T, mem_filter, mem_univ, true_and] at hu
-      exact (hs S u).mp hu
+  have hchoose : ∀ g ∈ D, ∃ S ∈ F, T g ⊆ S :=
+    fun _ hg ↦ exists_set_superset_touch π hπ e sw he hs hg
   choose! f hfF hfT using hchoose
   refine ⟨G.image f, fun S hS ↦ ?_, card_image_le.trans (by omega), ?_⟩
   · obtain ⟨g, hg, rfl⟩ := mem_image.mp hS
     exact hfF g (hGD hg)
   · refine le_trans (card_le_card fun u hu ↦ ?_) hG
-    rw [mem_sdiff] at hu ⊢
-    refine ⟨hu.1, fun hu' ↦ hu.2 ?_⟩
+    obtain ⟨huF, huCov⟩ := mem_sdiff.mp hu
+    refine mem_sdiff.mpr ⟨huF, fun hu' ↦ huCov ?_⟩
     obtain ⟨g, hg, hug⟩ := mem_biUnion.mp hu'
     exact mem_cover.mpr ⟨f g, mem_image_of_mem f hg, hfT g (hGD hg) hug⟩
 
@@ -337,39 +366,78 @@ theorem thm_1_repaired_backward {F : Finset (Finset (Fin n))} {c : ℕ}
       · simp
       · simp only [Fin.cases_succ]; split_ifs <;> simp) (isWordleYes_iff.mp h)
 
+/-- Uniqueness of an element-word secret in `D'_F` given the markings from an almost-cover `F₁`
+containing `S₀`. -/
+theorem eq_elemWord'_of_mark_eq {F F₁ : Finset (Finset (Fin n))} {S₀ : Finset (Fin n)}
+    (hS₀ : S₀ ∈ F₁) (hF₁cov : #(cover F \ cover F₁) ≤ 1) {u : Fin n} (hu : u ∈ cover F)
+    {x : Fin (n + 1) → Sym n} (hx : x ∈ dictF' F)
+    (hmark : ∀ S ∈ F₁, mark (setWord' S) x = mark (setWord' S) (elemWord' u)) :
+    x = elemWord' u := by
+  have hgS : ∀ S ∈ F₁, ∀ j, (setWord' S j = x j ↔ setWord' S j = elemWord' u j) :=
+    fun S hS j ↦ eq_iff_of_mark_eq (hmark S hS) j
+  have hx0 : x 0 ≠ .star := by
+    intro h0
+    have h := (hgS S₀ hS₀ 0).mp (by rw [setWord'_zero, h0])
+    rw [setWord'_zero, elemWord'_zero] at h
+    exact absurd h (by simp)
+  rcases mem_dictF'.mp hx with ⟨v, hv, rfl⟩ | ⟨S'', -, rfl⟩
+  · by_cases huv : v = u
+    · rw [huv]
+    · exfalso
+      have hcov : u ∈ cover F₁ ∨ v ∈ cover F₁ := by
+        by_contra hn
+        push Not at hn
+        obtain ⟨hu₁, hv₁⟩ := hn
+        have h2 : ({u, v} : Finset (Fin n)) ⊆ cover F \ cover F₁ := by
+          intro y hy
+          rcases mem_insert.mp hy with rfl | hy
+          · exact mem_sdiff.mpr ⟨hu, hu₁⟩
+          · rw [mem_singleton.mp hy]; exact mem_sdiff.mpr ⟨hv, hv₁⟩
+        have hcard := card_le_card h2
+        rw [card_pair (Ne.symm huv)] at hcard
+        omega
+      rcases hcov with h' | h'
+      · obtain ⟨S, hS, huS⟩ := mem_cover.mp h'
+        have h := (hgS S hS u.succ).mpr (by rw [setWord'_succ, ite_eq_left huS, elemWord'_succ])
+        rw [setWord'_succ, ite_eq_left huS, elemWord'_apply,
+          ite_eq_right (fun h' ↦ huv (Fin.succ_injective _ h').symm)] at h
+        exact absurd h (by simp)
+      · obtain ⟨S, hS, hvS⟩ := mem_cover.mp h'
+        have h := (hgS S hS v.succ).mp (by rw [setWord'_succ, ite_eq_left hvS, elemWord'_succ])
+        rw [setWord'_succ, ite_eq_left hvS, elemWord'_apply,
+          ite_eq_right (fun h' ↦ huv (Fin.succ_injective _ h'))] at h
+        exact absurd h (by simp)
+  · exact absurd (setWord'_zero S'') hx0
+
+/-- Uniqueness of a set-word secret in `D'_F` given the marking from a single set-word guess
+`setWord' S₀`. -/
+theorem eq_setWord'_of_mark_eq {F : Finset (Finset (Fin n))} {S₀ S' : Finset (Fin n)}
+    {x : Fin (n + 1) → Sym n} (hx : x ∈ dictF' F)
+    (hmark : mark (setWord' S₀) x = mark (setWord' S₀) (setWord' S')) :
+    x = setWord' S' := by
+  have hg := fun j ↦ eq_iff_of_mark_eq hmark j
+  rcases mem_dictF'.mp hx with ⟨v, -, rfl⟩ | ⟨S'', -, rfl⟩
+  · have h := (hg 0).mpr (by rw [setWord'_zero, setWord'_zero])
+    rw [setWord'_zero, elemWord'_zero] at h
+    exact absurd h (by simp)
+  · congr 1
+    ext i
+    have h := hg i.succ
+    simp only [setWord'_succ] at h
+    by_cases h₀ : i ∈ S₀ <;> by_cases h₁ : i ∈ S'' <;> by_cases h₂ : i ∈ S' <;>
+      simp_all
+
 /-- **Theorem 1, forward direction for the repaired dictionary.** If `c ≥ 1` and
 `(F, c) ∈ Almost Set Cover`, then guessing the set-words of an almost-cover, followed by the
 unique remaining candidate, wins within `c + 1` guesses. -/
 theorem thm_1_repaired_forward {F : Finset (Finset (Fin n))} {c : ℕ} (hc : 1 ≤ c)
     (h : AlmostSetCover F c) : IsWordleYes (dictF' F) (c + 1) := by
-  obtain ⟨F₀, hF₀, hF₀c, hF₀cov⟩ := h
   rw [isWordleYes_iff]
-  rcases F.eq_empty_or_nonempty with rfl | ⟨S₁, hS₁⟩
+  rcases F.eq_empty_or_nonempty with rfl | hFne
   · have : dictF' (∅ : Finset (Finset (Fin n))) = ∅ := by simp [dictF', cover]
     rw [this, canWin_succ]
     exact Or.inl rfl
-  -- a nonempty almost-cover
-  set F₁ := if F₀.Nonempty then F₀ else {S₁}
-  have hF₁F : F₁ ⊆ F := by
-    simp only [F₁]; split_ifs
-    · exact hF₀
-    · exact singleton_subset_iff.mpr hS₁
-  have hF₁ne : F₁.Nonempty := by
-    simp only [F₁]; split_ifs with h'
-    · exact h'
-    · exact singleton_nonempty _
-  have hF₁c : #F₁ ≤ c := by
-    simp only [F₁]; split_ifs
-    · exact hF₀c
-    · simpa using hc
-  have hF₁cov : #(cover F \ cover F₁) ≤ 1 := by
-    refine le_trans (card_le_card (sdiff_subset_sdiff subset_rfl ?_)) hF₀cov
-    simp only [F₁]; split_ifs with h'
-    · exact subset_rfl
-    · rw [not_nonempty_iff_eq_empty.mp h']
-      intro u hu
-      simp [cover] at hu
-  obtain ⟨S₀, hS₀⟩ := hF₁ne
+  obtain ⟨F₁, hF₁F, ⟨S₀, hS₀⟩, hF₁c, hF₁cov⟩ := exists_nonempty_almostSetCover hFne hc h
   set gs := F₁.toList.map setWord'
   have hgsD : ∀ g ∈ gs, g ∈ dictF' F := by
     intro g hg
@@ -381,64 +449,12 @@ theorem thm_1_repaired_forward {F : Finset (Finset (Fin n))} {c : ℕ} (hc : 1 �
   have key := canWin_of_list (D := dictF' F) (r := 1) gs (dictF' F) subset_rfl hgsD ?_
   · exact canWin_mono key (by omega)
   intro w hw
-  -- it suffices to show that the consistent candidates are `⊆ {w}`
   suffices hK : ∀ x ∈ dictF' F, (∀ g ∈ gs, mark g x = mark g w) → x = w by
     exact Or.inr ⟨{w}, (card_singleton w).le, fun x hx hxw ↦ mem_singleton.mpr (hK x hx hxw)⟩
   intro x hx hxw
-  rcases mem_dictF'.mp hw with ⟨u, hu, rfl⟩ | ⟨S', hS', rfl⟩
-  · -- the secret is an element-word `w_u`
-    have hgS : ∀ S ∈ F₁, ∀ j, (setWord' S j = x j ↔ setWord' S j = elemWord' u j) :=
-      fun S hS j ↦ eq_iff_of_mark_eq (hxw _ (hmem_gs S hS)) j
-    -- `x` is not a set-word: the marker position is not green
-    have hx0 : x 0 ≠ .star := by
-      intro h0
-      have := (hgS S₀ hS₀ 0).mp (by rw [setWord'_zero, h0])
-      rw [setWord'_zero, elemWord'_zero] at this
-      exact absurd this (by simp)
-    rcases mem_dictF'.mp hx with ⟨v, hv, rfl⟩ | ⟨S'', -, rfl⟩
-    · by_cases huv : v = u
-      · rw [huv]
-      · exfalso
-        -- one of `u, v` is covered by `F₁`
-        have : u ∈ cover F₁ ∨ v ∈ cover F₁ := by
-          by_contra hn
-          push Not at hn
-          have h2 : ({u, v} : Finset (Fin n)) ⊆ cover F \ cover F₁ := by
-            intro y hy
-            rcases mem_insert.mp hy with rfl | hy
-            · exact mem_sdiff.mpr ⟨hu, hn.1⟩
-            · rw [mem_singleton.mp hy]; exact mem_sdiff.mpr ⟨hv, hn.2⟩
-          have := card_le_card h2
-          rw [card_pair (Ne.symm huv)] at this
-          omega
-        rcases this with h' | h'
-        · obtain ⟨S, hS, huS⟩ := mem_cover.mp h'
-          have := (hgS S hS u.succ).mpr (by rw [setWord'_succ, ite_eq_left huS, elemWord'_succ])
-          rw [setWord'_succ, ite_eq_left huS, elemWord'_apply,
-            ite_eq_right (fun h ↦ huv (Fin.succ_injective _ h).symm)] at this
-          exact absurd this (by simp)
-        · obtain ⟨S, hS, hvS⟩ := mem_cover.mp h'
-          have := (hgS S hS v.succ).mp (by rw [setWord'_succ, ite_eq_left hvS, elemWord'_succ])
-          rw [setWord'_succ, ite_eq_left hvS, elemWord'_apply,
-            ite_eq_right (fun h ↦ huv (Fin.succ_injective _ h))] at this
-          exact absurd this (by simp)
-    · exact absurd (setWord'_zero S'') hx0
-  · -- the secret is a set-word `w_{S'}`
-    by_cases hS'₁ : S' ∈ F₁
-    · -- then it is among the guesses: `x` receives the all-green marking from `w_{S'}`
-      have := hxw _ (hmem_gs S' hS'₁)
-      exact (mark_eq_mark_self_iff.mp this).symm
-    have hg := fun j ↦ eq_iff_of_mark_eq (hxw _ (hmem_gs S₀ hS₀)) j
-    rcases mem_dictF'.mp hx with ⟨v, -, rfl⟩ | ⟨S'', -, rfl⟩
-    · have := (hg 0).mpr (by rw [setWord'_zero, setWord'_zero])
-      rw [setWord'_zero, elemWord'_zero] at this
-      exact absurd this (by simp)
-    · congr 1
-      ext i
-      have := hg i.succ
-      simp only [setWord'_succ] at this
-      by_cases h₀ : i ∈ S₀ <;> by_cases h₁ : i ∈ S'' <;> by_cases h₂ : i ∈ S' <;>
-        simp_all
+  rcases mem_dictF'.mp hw with ⟨u, hu, rfl⟩ | ⟨S', -, rfl⟩
+  · exact eq_elemWord'_of_mark_eq hS₀ hF₁cov hu hx fun S hS ↦ hxw _ (hmem_gs S hS)
+  · exact eq_setWord'_of_mark_eq hx (hxw _ (hmem_gs S₀ hS₀))
 
 /-- **Theorem 1, repaired.** For `c ≥ 1`, `(F, c) ∈ Almost Set Cover` iff
 `(D'_F, c + 1) ∈ Wordle`, where `D'_F` adds a marker position to the paper's dictionary. -/
