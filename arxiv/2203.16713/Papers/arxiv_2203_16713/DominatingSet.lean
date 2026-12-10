@@ -12,6 +12,7 @@ module
 
 public import Papers.arxiv_2203_16713.Game
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet
 import Mathlib.Data.Fintype.Card
 
 /-!
@@ -64,17 +65,11 @@ def wordC (v : V) : Fin 5 → V := fun _ ↦ v
 def dictG [Fintype V] [DecidableEq V] (nb : V → Fin 4 → V) : Finset (Fin 5 → V) :=
   univ.image (wordV nb) ∪ univ.image wordC
 
-/-- `S` is a dominating set of `G`. -/
-def IsDominating (S : Finset V) : Prop := ∀ u, u ∈ S ∨ ∃ v ∈ S, G.Adj v u
-
 variable {G}
 
 theorem isNbEnum_iff {nb : V → Fin 4 → V} :
     IsNbEnum G nb ↔ ∀ v, Function.Injective (nb v) ∧ ∀ u, G.Adj v u ↔ ∃ j, nb v j = u :=
   ⟨fun h v ↦ ⟨h.inj v, h.adj_iff v⟩, fun h ↦ ⟨fun v ↦ (h v).left, fun v ↦ (h v).right⟩⟩
-
-theorem isDominating_iff {S : Finset V} : IsDominating G S ↔ ∀ u, u ∈ S ∨ ∃ v ∈ S, G.Adj v u :=
-  Iff.rfl
 
 /-- Every `4`-regular graph admits a neighbour enumeration. -/
 theorem exists_isNbEnum [Fintype V] [DecidableRel G.Adj] (h : G.IsRegularOfDegree 4) :
@@ -157,12 +152,12 @@ theorem wordV_inj {v v' : V} (h : wordV nb v = wordV nb v') : v = v' := by
 guesses, then `G` has a dominating set of size at most `ℓ`. -/
 theorem thm_2_lower [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {ℓ : ℕ}
     (h : IsWordleYes (dictG nb) ℓ) :
-    ∃ S : Finset V, IsDominating G S ∧ #S ≤ ℓ := by
+    ∃ S : Finset V, G.IsDominatingSet (S : Set V) ∧ #S ≤ ℓ := by
   rw [isWordleYes_iff] at h
   cases ℓ with
   | zero =>
     rw [canWin_zero] at h
-    refine ⟨∅, fun u ↦ ?_, by simp⟩
+    refine ⟨∅, SimpleGraph.isDominatingSet_iff.mpr fun u ↦ ?_, by simp⟩
     have : wordC u ∈ dictG nb := mem_dictG.mpr (Or.inr ⟨u, rfl⟩)
     rw [h] at this
     exact absurd this (notMem_empty _)
@@ -181,7 +176,8 @@ theorem thm_2_lower [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {ℓ : ℕ
       rwa [wordC_apply, wordC_apply] at this
     obtain ⟨G', hG'D, hG'c, hG'⟩ := exists_touch_of_canWin wordC T hT (ℓ + 1) (dictG nb) univ
       hinj (fun u _ ↦ mem_dictG.mpr (Or.inr ⟨u, rfl⟩)) h
-    refine ⟨G'.image (fun g ↦ g 0) ∪ (univ \ G'.biUnion T), fun u ↦ ?_, ?_⟩
+    refine ⟨G'.image (fun g ↦ g 0) ∪ (univ \ G'.biUnion T),
+      SimpleGraph.isDominatingSet_iff.mpr fun u ↦ ?_, ?_⟩
     · by_cases hu : u ∈ G'.biUnion T
       · obtain ⟨g, hg, hug⟩ := mem_biUnion.mp hu
         simp only [T, mem_filter, mem_univ, true_and] at hug
@@ -190,14 +186,14 @@ theorem thm_2_lower [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {ℓ : ℕ
         rcases mem_dictG.mp (hG'D hg) with ⟨x, rfl⟩ | ⟨x, rfl⟩
         · rw [wordV_zero] at hg0
           rcases (exists_wordV_eq_iff hnb).mp hug with rfl | hadj
-          · exact Or.inl hg0
-          · exact Or.inr ⟨x, hg0, hadj⟩
+          · exact Or.inl (mem_coe.mpr hg0)
+          · exact Or.inr ⟨x, mem_coe.mpr hg0, hadj.symm⟩
         · obtain ⟨i, hi⟩ := hug
           rw [wordC_apply] at hi
           subst hi
           rw [wordC_apply] at hg0
-          exact Or.inl hg0
-      · exact Or.inl (mem_union_right _ (mem_sdiff.mpr ⟨mem_univ _, hu⟩))
+          exact Or.inl (mem_coe.mpr hg0)
+      · exact Or.inl (mem_coe.mpr (mem_union_right _ (mem_sdiff.mpr ⟨mem_univ _, hu⟩)))
     · refine (card_union_le _ _).trans ?_
       have := card_image_le (s := G') (f := fun g ↦ g 0)
       omega
@@ -276,7 +272,7 @@ theorem mem_candidates_of_mark_wordC [Fintype V] [DecidableEq V] (hnb : IsNbEnum
 `4`-regular graph `G`, then guessing the words `w_v` (`v ∈ S`) leaves at most four candidates
 for every secret not yet guessed, so the guesser wins within `|S| + 4` guesses. -/
 theorem thm_2_upper [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {S : Finset V}
-    (hS : IsDominating G S) : IsWordleYes (dictG nb) (#S + 4) := by
+    (hS : G.IsDominatingSet (S : Set V)) : IsWordleYes (dictG nb) (#S + 4) := by
   rw [isWordleYes_iff]
   set gs := S.toList.map (wordV nb)
   have hgsD : ∀ g ∈ gs, g ∈ dictG nb := by
@@ -298,14 +294,14 @@ theorem thm_2_upper [Fintype V] [DecidableEq V] (hnb : IsNbEnum G nb) {S : Finse
   rcases mem_dictG.mp hw with ⟨u, rfl⟩ | ⟨u, rfl⟩
   · by_cases hu : u ∈ S
     · exact Or.inl (hmem u hu)
-    · obtain ⟨v, hvS, hvu⟩ := (hS u).resolve_left hu
-      exact Or.inr ⟨_, hcard4 _ u v hvu, fun x hxD hx ↦
-        mem_candidates_of_mark_wordV hnb hvu hxD (hx _ (hmem v hvS))⟩
+    · obtain ⟨v, hvS, huv⟩ := (SimpleGraph.isDominatingSet_iff.mp hS u).resolve_left (by simpa)
+      exact Or.inr ⟨_, hcard4 _ u v huv.symm, fun x hxD hx ↦
+        mem_candidates_of_mark_wordV hnb huv.symm hxD (hx _ (hmem v (mem_coe.mp hvS)))⟩
   · by_cases hu : u ∈ S
     · exact Or.inr ⟨{wordC u}, by simp, fun x hxD hx ↦
         mem_singleton.mpr (eq_wordC_of_mark_wordV_self hnb hxD (hx _ (hmem u hu)))⟩
-    · obtain ⟨v, hvS, hvu⟩ := (hS u).resolve_left hu
-      exact Or.inr ⟨_, hcard4 _ u v hvu, fun x hxD hx ↦
-        mem_candidates_of_mark_wordC hnb hvu hxD (hx _ (hmem v hvS))⟩
+    · obtain ⟨v, hvS, huv⟩ := (SimpleGraph.isDominatingSet_iff.mp hS u).resolve_left (by simpa)
+      exact Or.inr ⟨_, hcard4 _ u v huv.symm, fun x hxD hx ↦
+        mem_candidates_of_mark_wordC hnb huv.symm hxD (hx _ (hmem v (mem_coe.mp hvS)))⟩
 
 end Papers.arxiv_2203_16713

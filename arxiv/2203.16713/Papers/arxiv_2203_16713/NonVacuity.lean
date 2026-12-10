@@ -43,12 +43,12 @@ theorem thm_1_backward_hyps : IsWordleYes (dictF cexFamily) (2 + 1) :=
 
 /-- **Non-vacuity of `thm_2_lower` and `thm_2_upper`.** -/
 theorem thm_2_hyps : (⊤ : SimpleGraph (Fin 5)).IsRegularOfDegree 4 ∧
-    IsDominating (⊤ : SimpleGraph (Fin 5)) {0} := by
-  refine ⟨fun v ↦ ?_, isDominating_iff.mpr fun u ↦ ?_⟩
+    (⊤ : SimpleGraph (Fin 5)).IsDominatingSet (({0} : Finset (Fin 5)) : Set (Fin 5)) := by
+  refine ⟨fun v ↦ ?_, SimpleGraph.isDominatingSet_iff.mpr fun u ↦ ?_⟩
   · simp
   · by_cases hu : u = 0
     · exact Or.inl (by simp [hu])
-    · exact Or.inr ⟨0, by simp, by simpa [eq_comm] using hu⟩
+    · exact Or.inr ⟨0, by simp, by simpa using hu⟩
 
 /-- The upper bound of Theorem 2 for `K₅`: the guesser wins within `5` guesses. -/
 theorem thm_2_example : ∃ nb, IsNbEnum (⊤ : SimpleGraph (Fin 5)) nb ∧

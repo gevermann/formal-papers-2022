@@ -1,5 +1,7 @@
 # Formalization of `arXiv:2203.16713v2`: *Wordle is NP-hard*
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Standalone Lean 4 formalization of the combinatorial content of Daniel Lokshtanov and Bernardo
 Subercaseaux's *Wordle is NP-hard* (`arXiv:2203.16713v2`). It covers four parts of the paper:
 
@@ -39,8 +41,8 @@ This is a **partial** formalization. The paper's headline results are complexity
 formalize the mathematical correctness of the reductions (a `YES` instance maps to a `YES`
 instance and conversely) and the combinatorial lemmas. The following are **out of scope**:
 
-- complexity classes, polynomial-time and `FPT`-time computability of the reductions, membership
-  of `Wordle` in `NP`, and the cited hardness of `Set Cover` and `Dominating Set`;
+- complexity classes, polynomial-time and `FPT`-time computability of the reductions, and the cited
+  hardness of `Set Cover` and `Dominating Set`;
 - Algorithm 1 (`alg:wordle`) and its use of an oracle for `Wordle`;
 - Lemma 2 (`lemma:2`) and Theorem 3 (`thm:3`), which are running-time analyses;
 - the hardness-of-approximation corollary (factor `1 + 1/390`), which relies on a cited
@@ -136,10 +138,12 @@ Non-vacuity witnesses are in `Papers/arxiv_2203_16713/NonVacuity.lean`, together
    - a win within `ℓ` guesses yields a dominating set of size `≤ ℓ`;
    - a dominating set `S` yields a win within `|S| + 4` guesses.
 
-   Together they give `γ(G) ∈ [W(D_G) - 4, W(D_G)]`.
+   Together they give `γ(G) ∈ [W(D_G) - 4, W(D_G)]`. Note that in the upper-bound proof for a
+   secret `w'_u` with `u ∉ S`, the paper claims that a green mark at `u` in `w_{v*}` (`v* ~ u`)
+   leaves `w'_u` as the unique candidate (winning in `d + 1` guesses); however, any other neighbour
+   `y ∈ N(u) \ {v*}` whose neighbour enumeration places `u` at the same index also remains
+   consistent. Bounding those candidates by `4` (`mem_candidates_of_mark_wordC`) still yields the
+   claimed `|S| + 4` bound.
 
 5. **Lemma 3 needs `σ ≥ 1`.** Over the empty alphabet with `k = 0`, the dictionary `{ε}` needs
    one guess, not `σ = 0` (`lemma_3_degenerate`).
-
-All declarations are `sorry`-free and depend only on the standard Lean axioms (`propext`,
-`Classical.choice`, `Quot.sound`).

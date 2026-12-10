@@ -43,6 +43,11 @@ automation:
     - method: "autonomous"
 
 status:
+  scope: "partial (combinatorial core: game model, Lemma 1, Theorem 1 reduction with counterexample and repair, Theorem 2 dominating-set bounds, Lemma 3; complexity-theoretic reductions and Algorithm 1 / Lemma 2 / Theorem 3 out of scope)"
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
   sorry_count: 0
   sorry_in_definitions: 0
 
