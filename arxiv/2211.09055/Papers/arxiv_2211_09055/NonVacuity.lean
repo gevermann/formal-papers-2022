@@ -21,7 +21,8 @@ The joint hypotheses of the headline theorems are satisfiable by non-degenerate 
 * `entropy_unionDist_ge_hyps`: the biased coin `A = {0}` with probability `0.01` (Example 2 of
   the paper with `n = 1`, `p = 0.01`) satisfies all hypotheses of Theorem 1, including
   `H(A) > 0` for the strict form `entropy_lt_entropy_unionDist`.
-* `key_lemma_hyps`: a single history with `p = 0.01` satisfies the hypotheses of Lemma 1.
+* `key_lemma_hyps`: a two-history distribution (`q = (99/100, 1/100)`, `p = (1/200, 1/2)`)
+  satisfies the hypotheses of Lemma 1 with both `C₀` and `C₁` populated and positive entropy.
 * `exists_frequent_element_hyps`: the power set of `[1]` is nonempty, union-closed and
   different from `{∅}`.
 -/
@@ -64,13 +65,27 @@ theorem entropy_unionDist_ge_hyps :
     exact add_pos (negMulLog_pos_of_mem_Ioo (by norm_num) (by norm_num))
       (negMulLog_pos_of_mem_Ioo (by norm_num) (by norm_num))
 
+/-- Two-history probability weights for `key_lemma_hyps`. -/
+noncomputable def keyLemmaQ (b : Bool) : ℝ := if b then 99 / 100 else 1 / 100
+
+/-- Two-history conditional probabilities for `key_lemma_hyps`, populating both `C₀` and `C₁`. -/
+noncomputable def keyLemmaP (b : Bool) : ℝ := if b then 1 / 200 else 1 / 2
+
 /-- **Non-vacuity of Lemma 1** (`key_lemma`). -/
 theorem key_lemma_hyps :
-    (∀ _ : Unit, (0 : ℝ) ≤ 1) ∧ ∑ _ : Unit, (1 : ℝ) = 1 ∧ (∀ _ : Unit, (0 : ℝ) ≤ 1 / 100) ∧
-      (∀ _ : Unit, (1 / 100 : ℝ) ≤ 1) ∧ ∑ _ : Unit, (1 : ℝ) * (1 / 100) ≤ 1 / 100 ∧
-      0 < binEntropy (1 / 100) := by
-  refine ⟨fun _ ↦ zero_le_one, by simp, fun _ ↦ by norm_num, fun _ ↦ by norm_num, by simp,
-    binEntropy_pos (by norm_num) (by norm_num)⟩
+    (∀ b : Bool, 0 ≤ keyLemmaQ b) ∧ ∑ b : Bool, keyLemmaQ b = 1 ∧
+      (∀ b : Bool, 0 ≤ keyLemmaP b) ∧ (∀ b : Bool, keyLemmaP b ≤ 1) ∧
+      ∑ b : Bool, keyLemmaQ b * keyLemmaP b ≤ 1 / 100 ∧
+      0 < ∑ b : Bool, keyLemmaQ b * binEntropy (keyLemmaP b) := by
+  refine ⟨fun b ↦ ?_, ?_, fun b ↦ ?_, fun b ↦ ?_, ?_, ?_⟩
+  · cases b <;> norm_num [keyLemmaQ]
+  · simp [keyLemmaQ]; norm_num
+  · cases b <;> norm_num [keyLemmaP]
+  · cases b <;> norm_num [keyLemmaP]
+  · simp [keyLemmaQ, keyLemmaP]; norm_num
+  · simp only [Fintype.sum_bool, keyLemmaQ, keyLemmaP, ite_true]
+    exact add_pos (mul_pos (by norm_num) (binEntropy_pos (by norm_num) (by norm_num)))
+      (mul_pos (by norm_num) (binEntropy_pos (by norm_num) (by norm_num)))
 
 /-- **Non-vacuity of Theorem 2** (`exists_frequent_element`). -/
 theorem exists_frequent_element_hyps :

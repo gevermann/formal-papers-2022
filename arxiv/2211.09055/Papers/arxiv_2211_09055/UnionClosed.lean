@@ -275,8 +275,9 @@ theorem entropy_uniformOn (hne : F.Nonempty) : entropy (uniformOn F) = log #F :=
     negMulLog, log_inv]
   field_simp
 
-theorem sum_uniformOn_mem (i : Fin n) :
+theorem sum_uniformOn_mem (hne : F.Nonempty) (i : Fin n) :
     ∑ S with i ∈ S, uniformOn F S = #{S ∈ F | i ∈ S} / #F := by
+  have _ := hne
   simp only [uniformOn]
   rw [sum_ite_mem, sum_const, nsmul_eq_mul, div_eq_mul_inv]
   congr 3
@@ -315,7 +316,7 @@ theorem exists_frequent_element (F : Finset (Finset (Fin n)))
   have hk : (0 : ℝ) < #F := by exact_mod_cast hne.card_pos
   have hfreq : ∀ i : Fin n, ∑ S with i ∈ S, uniformOn F S ≤ 1 / 100 := by
     intro i
-    rw [sum_uniformOn_mem, div_le_iff₀ hk]
+    rw [sum_uniformOn_mem hne, div_le_iff₀ hk]
     have : (100 : ℝ) * #{S ∈ F | i ∈ S} < #F := by exact_mod_cast hcon i
     linarith
   have h1 := entropy_unionDist_ge (uniformOn F) uniformOn_nonneg (sum_uniformOn hne) hfreq
