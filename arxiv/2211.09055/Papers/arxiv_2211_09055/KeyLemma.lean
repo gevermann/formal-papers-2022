@@ -127,6 +127,99 @@ theorem sum_sum_mul_mul {ι : Type*} (s t : Finset ι) (f g : ι → ℝ) (k : �
   rw [mul_sum]
   exact sum_congr rfl fun _ _ ↦ by ring
 
+/-- **Lemma 4 (`lem:l3`).** Contribution of the `C₀ × C₀` block in `key_lemma`. -/
+theorem key_lemma_C0 {ι : Type*} [Fintype ι] (q p : ι → ℝ) (hq : ∀ c, 0 ≤ q c)
+    (hq1 : ∑ c, q c = 1) (hp0 : ∀ c, 0 ≤ p c)
+    (hmean : ∑ c, q c * p c ≤ 1 / 100) :
+    126 / 100 * ∑ c with p c ≤ 1 / 10, q c * binEntropy (p c) ≤
+      ∑ c with p c ≤ 1 / 10, ∑ c' with p c' ≤ 1 / 10,
+        q c * q c' * binEntropy (p c + p c' - p c * p c') := by
+  classical
+  set s0 := univ.filter fun c ↦ p c ≤ 1 / 10
+  set s1 := univ.filter fun c ↦ ¬p c ≤ 1 / 10
+  set H : ι → ℝ := fun c ↦ binEntropy (p c) with hHd
+  set T : ι → ι → ℝ := fun c c' ↦ q c * q c' * binEntropy (p c + p c' - p c * p c') with hTd
+  set Q0 := ∑ c ∈ s0, q c with hQ0d
+  set Q1 := ∑ c ∈ s1, q c with hQ1d
+  set S0 := ∑ c ∈ s0, q c * H c with hS0d
+  have hQ : Q0 + Q1 = 1 := by rw [← hq1]; exact sum_filter_add_sum_filter_not _ _ _
+  have hS0 : 0 ≤ S0 := sum_nonneg fun c hc ↦
+    mul_nonneg (hq c) (binEntropy_nonneg (hp0 c) (by linarith [(mem_filter.1 hc).2]))
+  have hQ0 : 9 / 10 ≤ Q0 := by
+    have h1 : ∑ c ∈ s1, q c * (1 / 10) ≤ ∑ c ∈ s1, q c * p c :=
+      sum_le_sum fun c hc ↦ mul_le_mul_of_nonneg_left
+        (le_of_lt (not_le.1 (mem_filter.1 hc).2)) (hq c)
+    have h2 : ∑ c ∈ s1, q c * p c ≤ ∑ c, q c * p c :=
+      sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+        fun c _ _ ↦ mul_nonneg (hq c) (hp0 c)
+    rw [← sum_mul] at h1
+    linarith
+  have hb00 : 7 / 5 * Q0 * S0 ≤ ∑ c ∈ s0, ∑ c' ∈ s0, T c c' := by
+    have hle : ∀ c ∈ s0, ∀ c' ∈ s0,
+        q c * H c * q c' * (7 / 10) + q c * (q c' * H c') * (7 / 10) ≤ T c c' := by
+      intro c hc c' hc'
+      have := mul_le_mul_of_nonneg_left (binEntropy_union_ge (hp0 c) (mem_filter.1 hc).2
+        (hp0 c') (mem_filter.1 hc').2) (mul_nonneg (hq c) (hq c'))
+      simp only [hTd, hHd] at this ⊢
+      linarith
+    have heq : ∑ c ∈ s0, ∑ c' ∈ s0,
+        (q c * H c * q c' * (7 / 10) + q c * (q c' * H c') * (7 / 10)) = 7 / 5 * Q0 * S0 := by
+      simp only [sum_add_distrib]
+      rw [sum_sum_mul_mul, sum_sum_mul_mul (f := q) (g := fun c' ↦ q c' * H c'), ← hS0d, ← hQ0d]
+      ring
+    rw [← heq]
+    exact sum_le_sum fun c hc ↦ sum_le_sum fun c' hc' ↦ hle c hc c' hc'
+  have : 126 / 100 * S0 ≤ 7 / 5 * Q0 * S0 := by nlinarith
+  exact this.trans hb00
+
+/-- **Lemma 5 (`lem:l4`).** Contribution of the `C₀ × C₁` and `C₁ × C₀` blocks in `key_lemma`. -/
+theorem key_lemma_C0_C1 {ι : Type*} [Fintype ι] (q p : ι → ℝ) (hq : ∀ c, 0 ≤ q c)
+    (hq1 : ∑ c, q c = 1) (hp0 : ∀ c, 0 ≤ p c) (hp1 : ∀ c, p c ≤ 1)
+    (hmean : ∑ c, q c * p c ≤ 1 / 100) :
+    162 / 100 * ∑ c with 1 / 10 < p c, q c * binEntropy (p c) ≤
+      2 * ∑ c with p c ≤ 1 / 10, ∑ c' with 1 / 10 < p c',
+        q c * q c' * binEntropy (p c + p c' - p c * p c') := by
+  classical
+  set s0 := univ.filter fun c ↦ p c ≤ 1 / 10
+  set s1 := univ.filter fun c ↦ 1 / 10 < p c
+  set H : ι → ℝ := fun c ↦ binEntropy (p c) with hHd
+  set T : ι → ι → ℝ := fun c c' ↦ q c * q c' * binEntropy (p c + p c' - p c * p c') with hTd
+  set Q0 := ∑ c ∈ s0, q c with hQ0d
+  set Q1 := ∑ c ∈ s1, q c with hQ1d
+  set S1 := ∑ c ∈ s1, q c * H c with hS1d
+  have hQ : Q0 + Q1 = 1 := by
+    have hs1 : s1 = univ.filter fun c ↦ ¬p c ≤ 1 / 10 := by
+      ext c; simp [s1, not_le]
+    rw [← hq1, hQ0d, hQ1d, hs1]
+    exact sum_filter_add_sum_filter_not _ _ _
+  have hS1 : 0 ≤ S1 := sum_nonneg fun c _ ↦
+    mul_nonneg (hq c) (binEntropy_nonneg (hp0 c) (hp1 c))
+  have hQ0 : 9 / 10 ≤ Q0 := by
+    have h1 : ∑ c ∈ s1, q c * (1 / 10) ≤ ∑ c ∈ s1, q c * p c :=
+      sum_le_sum fun c hc ↦ mul_le_mul_of_nonneg_left (le_of_lt (mem_filter.1 hc).2) (hq c)
+    have h2 : ∑ c ∈ s1, q c * p c ≤ ∑ c, q c * p c :=
+      sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
+        fun c _ _ ↦ mul_nonneg (hq c) (hp0 c)
+    rw [← sum_mul] at h1
+    linarith
+  have hE : ∑ c ∈ s0, ∑ c' ∈ s1, q c * (q c' * H c') * (9 / 10) = 9 / 10 * Q0 * S1 := by
+    rw [sum_sum_mul_mul (f := q) (g := fun c' ↦ q c' * H c'), ← hS1d, ← hQ0d]
+    ring
+  have hb01 : 9 / 10 * Q0 * S1 ≤ ∑ c ∈ s0, ∑ c' ∈ s1, T c c' := by
+    have hle : ∀ c ∈ s0, ∀ c' ∈ s1, q c * (q c' * H c') * (9 / 10) ≤ T c c' := by
+      intro c hc c' _
+      have h1 := one_sub_mul_binEntropy_le (hp0 c) (hp1 c) (hp0 c') (hp1 c')
+      have h2 : 9 / 10 * H c' ≤ (1 - p c) * H c' :=
+        mul_le_mul_of_nonneg_right (by linarith [(mem_filter.1 hc).2])
+          (binEntropy_nonneg (hp0 c') (hp1 c'))
+      have := mul_le_mul_of_nonneg_left (h2.trans h1) (mul_nonneg (hq c) (hq c'))
+      simp only [hTd, hHd] at this ⊢
+      linarith
+    rw [← hE]
+    exact sum_le_sum fun c hc ↦ sum_le_sum fun c' hc' ↦ hle c hc c' hc'
+  have : 162 / 100 * S1 ≤ 2 * (9 / 10 * Q0 * S1) := by nlinarith
+  exact this.trans (by linarith)
+
 /-- **Lemma 1 (`lem:l5`), succinct form.** Let `q` be a probability vector on a finite set and
 `p_c ∈ [0, 1]` with `∑_c q_c p_c ≤ 0.01`. Then
 `∑_{c, c'} q_c q_{c'} h(p_c + p_{c'} - p_c p_{c'}) ≥ 1.26 ∑_c q_c h(p_c)`. -/

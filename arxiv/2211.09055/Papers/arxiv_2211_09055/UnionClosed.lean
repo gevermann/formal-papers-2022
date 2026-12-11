@@ -23,7 +23,7 @@ A distribution of a random subset `A ⊆ [n]` is a weight function
 
 * `entropy_eq_sum_condBinEnt`: the chain rule `H(A) = ∑_i H(A_i | A_{<i})`, where the prefix
   `A_{<i}` is `prefixSet i A`.
-* `condBinEnt_unionDist_ge`: the per-coordinate inequality (3) of the paper,
+* `condBinEnt_unionDist_ge`: the per-coordinate equation (1) (`eq:main`) of the paper,
   `H((A ∪ B)_i | (A ∪ B)_{<i}) ≥ 1.26 H(A_i | A_{<i})`.
 * `entropy_unionDist_ge` (**Theorem 1**): if `Pr[i ∈ A] ≤ 0.01` for every `i`, then
   `H(A ∪ B) ≥ 1.26 H(A)`.
@@ -197,7 +197,7 @@ theorem sum_unionDist {μ : Finset (Fin n) → ℝ} (hμ1 : ∑ S, μ S = 1) :
 
 /-! ### Theorem 1 -/
 
-/-- **Inequality (3) of the paper.** If `Pr[i ∈ A] ≤ 0.01`, then
+/-- **Equation (1) (`eq:main`) of the paper.** If `Pr[i ∈ A] ≤ 0.01`, then
 `H((A ∪ B)_i | (A ∪ B)_{<i}) ≥ 1.26 H(A_i | A_{<i})`. -/
 theorem condBinEnt_unionDist_ge (μ : Finset (Fin n) → ℝ) (hμ : ∀ S, 0 ≤ μ S)
     (hμ1 : ∑ S, μ S = 1) (i : Fin n) (hfreq : ∑ S with i ∈ S, μ S ≤ 1 / 100) :
@@ -252,17 +252,13 @@ section UniformOn
 
 variable {F : Finset (Finset (Fin n))}
 
-theorem sum_uniformOn_ite (F : Finset (Finset (Fin n))) (φ : Finset (Fin n) → ℝ) :
-    ∑ S, (if S ∈ F then φ S else 0) = ∑ S ∈ F, φ S :=
-  Fintype.sum_ite_mem F φ
-
 theorem uniformOn_nonneg (S : Finset (Fin n)) : 0 ≤ uniformOn F S := by
   rw [uniformOn]
   split_ifs <;> positivity
 
 theorem sum_uniformOn (hne : F.Nonempty) : ∑ S, uniformOn F S = 1 := by
   simp only [uniformOn]
-  rw [sum_uniformOn_ite, sum_const, nsmul_eq_mul]
+  rw [Fintype.sum_ite_mem, sum_const, nsmul_eq_mul]
   exact mul_inv_cancel₀ (by exact_mod_cast hne.card_pos.ne')
 
 theorem entropy_uniformOn (hne : F.Nonempty) : entropy (uniformOn F) = log #F := by
@@ -271,7 +267,7 @@ theorem entropy_uniformOn (hne : F.Nonempty) : entropy (uniformOn F) = log #F :=
     intro S
     rw [uniformOn]
     split_ifs <;> simp
-  rw [entropy_def, sum_congr rfl fun S _ ↦ h S, sum_uniformOn_ite, sum_const, nsmul_eq_mul,
+  rw [entropy_def, sum_congr rfl fun S _ ↦ h S, Fintype.sum_ite_mem, sum_const, nsmul_eq_mul,
     negMulLog, log_inv]
   field_simp
 

@@ -11,7 +11,6 @@ module
 -/
 
 public import Papers.arxiv_2211_09055.UnionClosed
-public import Papers.arxiv_2211_09055.KeyLemma
 
 /-!
 # Non-Vacuity Witnesses

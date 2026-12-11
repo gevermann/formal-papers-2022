@@ -68,13 +68,13 @@ Modelling conventions:
 | `H(A ∪ B) ≤ H(A)` for `A` uniform on a union-closed family (§1) | `Papers.arxiv_2211_09055.entropy_unionDist_le_of_isUnionClosed` |
 | Chain rule for entropy (§2, property 1) | `Papers.arxiv_2211_09055.entropy_eq_sum_condBinEnt`, `Papers.arxiv_2211_09055.fiberEnt_pair` |
 | `H(X \| Y) ≤ H(X \| f(Y))` (§2, property 2), binary `X` | `Papers.arxiv_2211_09055.condBinEnt_le_comp` |
-| Inequality (3): `H((A∪B)_i \| (A∪B)_{<i}) ≥ 1.26 H(A_i \| A_{<i})` | `Papers.arxiv_2211_09055.condBinEnt_unionDist_ge` |
+| Equation (1) (`eq:main`): `H((A∪B)_i \| (A∪B)_{<i}) ≥ 1.26 H(A_i \| A_{<i})` | `Papers.arxiv_2211_09055.condBinEnt_unionDist_ge` |
 | `H(X ∪ X' \| C, C') = 𝔼_{c,c'} h(p_c + p_{c'} - p_c p_{c'})` (restatement of Lemma 1) | `Papers.arxiv_2211_09055.condBinEnt_prod` |
 | Lemma 1 (`lem:l5`), succinct form | `Papers.arxiv_2211_09055.key_lemma` |
 | Lemma 2 (`lem:l1`) | `Papers.arxiv_2211_09055.binEntropy_union_ge` |
 | Lemma 2, numerical core `h(1.8 m) ≥ 1.4 h(m)` on `[0, 0.1]` | `Papers.arxiv_2211_09055.binEntropy_nine_fifths_mul_ge` |
 | Lemma 3 (`lem:l2`) | `Papers.arxiv_2211_09055.one_sub_mul_binEntropy_le` |
-| Lemmas 4 and 5 (`lem:l3`, `lem:l4`), and Markov's inequality (5) | proved inside `Papers.arxiv_2211_09055.key_lemma` (blocks `C₀ × C₀`, `C₀ × C₁`, `C₁ × C₀`) |
+| Lemmas 4 and 5 (`lem:l3`, `lem:l4`), and Markov's inequality (6) (`eq:eq3`) | `Papers.arxiv_2211_09055.key_lemma_C0`, `Papers.arxiv_2211_09055.key_lemma_C0_C1` (Markov's inequality proved inside `key_lemma`) |
 | Maximum entropy on a finite support | `Papers.arxiv_2211_09055.entropy_le_log_card` |
 
 Non-vacuity witnesses are in `Papers/arxiv_2211_09055/NonVacuity.lean`. The biased coin on `[1]`
@@ -85,8 +85,9 @@ power set of `[1]` satisfies the hypotheses of Theorem 2.
 
 1. **Lemma 2 (`lem:l1`): the minimization claim is replaced by an explicit estimate.** The
    paper reduces Lemma 2 to the claim that `g(p) = H(0.9p) / H(0.5p)` is minimized on
-   `(0, 0.2]` at `p = 0.2`. This claim is stated without proof and is supported by Figure 1.
-   Instead, we prove `h(1.8 m) ≥ 1.4 h(m)` for `m ∈ [0, 0.1]` directly
+   `(0, 0.2]` at `p = 0.2`. This claim is stated without proof (while Figure 1 plots the
+   two-variable ratio `f(p, p') = 2H(p + p' - p p') / (H(p) + H(p'))` to support Lemma 2
+   visually). Instead, we prove `h(1.8 m) ≥ 1.4 h(m)` for `m ∈ [0, 0.1]` directly
    (`binEntropy_nine_fifths_mul_ge`). The proof uses three ingredients:
    - the third-order Taylor bound `log(1 - y) ≤ -(y + y²/2 + y³/3) + y⁴/(1 - y)`;
    - `(1 - m) log(1 - m) ≥ -m`;
