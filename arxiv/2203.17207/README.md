@@ -1,5 +1,7 @@
 # Formalization of `arXiv:2203.17207v2`: *A Proof of the Kahn-Kalai Conjecture*
 
+> This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
+
 Standalone Lean 4 formalization of the combinatorial core of Jinyoung Park and Huy Tuan Pham's
 *A Proof of the Kahn-Kalai Conjecture* (`arXiv:2203.17207v2`). It covers three parts of the
 paper:
@@ -93,6 +95,3 @@ quantifiers and conventions explicit:
 4. **Determinism of the iteration.** The sets `W_i` are arbitrary in `prop_2_3`. Pairwise
    disjointness and uniform randomness are not needed for Proposition 2.3 or for the
    properties `small`, `capture` and `reduction`.
-
-All declarations are `sorry`-free and depend only on the standard Lean axioms (`propext`,
-`Classical.choice`, `Quot.sound`).
