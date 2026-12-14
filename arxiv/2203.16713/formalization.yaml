@@ -4,7 +4,7 @@ version: "v0.4"
 
 project:
   name: "arxiv-2203.16713"
-  description: "Lean 4 formalization of the combinatorial core of Lokshtanov and Subercaseaux, Wordle is NP-hard (arXiv:2203.16713): the marking rule and the Wordle decision problem, Lemma 1 (Set Cover to Almost Set Cover), the backward direction of the Theorem 1 reduction with a counterexample to its forward direction and a repaired reduction proved in both directions, both bounds of the Theorem 2 dominating-set reduction, and Lemma 3 (sigma guesses suffice)."
+  description: "Partial Lean 4 formalization of Lokshtanov and Subercaseaux, Wordle is NP-hard (arXiv:2203.16713v2): the marking rule, Wordle decision problem, Algorithm 1, Lemma 1, Theorem 1 (backward direction, forward counterexample, repaired reduction, and output-size/parameter bounds), Theorem 2 (sandwich bounds, m-copy amplification, and 1+1/390 multiplicative gap transfer), Lemma 2, Lemma 3, and Theorem 3; Turing-machine polytime/FPT computability and NP-/W[2]-hardness are omitted."
   authors:
     - "Formal Papers Contributor"
   license: "Apache-2.0"
@@ -21,7 +21,7 @@ sources:
     license_url: "https://creativecommons.org/licenses/by/4.0/"
     author_endorsement: "not-contacted"
     year: 2022
-    url: "https://arxiv.org/abs/2203.16713"
+    url: "https://arxiv.org/abs/2203.16713v2"
     source_category: "arxiv"
     arxiv: "2203.16713"
     arxiv_version: "v2"
@@ -43,7 +43,7 @@ automation:
     - method: "autonomous"
 
 status:
-  scope: "full (game model, Algorithm 1, Lemma 1, Theorem 1 with counterexample/repair and FPT/poly reduction, Theorem 2 sandwich + 5-copy recovery + 1+1/390 gap transfer, Lemma 2, Lemma 3, and Theorem 3)"
+  scope: "partial (game model, Algorithm 1, Lemma 1, Theorem 1 counterexample/repair + output-size/parameter bounds, Theorem 2 sandwich + m-copy amplification + 1+1/390 multiplicative gap transfer, Lemma 2, Lemma 3, and Theorem 3; Turing-machine polytime/FPT computability and NP-/W[2]-hardness omitted)"
   axioms:
     - propext
     - Classical.choice
