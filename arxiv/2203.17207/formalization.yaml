@@ -45,7 +45,7 @@ automation:
     - method: "autonomous"
 
 status:
-  scope: "partial (combinatorial core: covers, p-smallness, thr.lb, Lemma 2.1, one-round Markov step, and deterministic iteration Proposition 2.3; probabilistic assembly for Theorems 1.1 and 1.3/1.4 out of scope)"
+  scope: "complete (Theorem 1.1 thm:KKC and Theorem 1.4 thm:KK, including Lemma 2.1, Proposition 2.3, sequential sampling, expectation/Markov assembly, threshold existence/uniqueness, and Chebyshev concentration)"
   sorry_count: 0
   sorry_in_definitions: 0
 

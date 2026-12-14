@@ -10,7 +10,7 @@ module
    authors is implied. See README.md.
 -/
 
-public import Papers.arxiv_2203_17207.Iteration
+public import Papers.arxiv_2203_17207.TheoremKKC
 
 /-!
 # Non-vacuity witnesses
@@ -26,6 +26,8 @@ The joint hypotheses of the headline theorems are satisfiable:
   `prop_2_3_cost` with `rule = minFrag`.
 - `mu_le_half_of_isPSmall_hyps`: on `X = Fin 2`, `F = {{0, 1}}` is `(1 / 2)`-small (witnessed by
   `G = {{0, 1}}` of cost `1 / 4 ≤ 1 / 2`), satisfying all hypotheses of `mu_le_half_of_isPSmall`.
+- `theorem_1_1_hyps`: on `X = Fin 2`, `F = {{0, 1}}` is a nontrivial increasing property,
+  satisfying all hypotheses of `theorem_1_1`.
 -/
 
 public section
@@ -133,5 +135,19 @@ theorem mu_le_half_of_isPSmall_hyps :
     have hcard : #({0, 1} : Finset (Fin 2)) = 2 := by decide
     rw [hcard]
     norm_num
+
+/-- **Non-vacuity of `theorem_1_1` (`thm:KKC`).** -/
+theorem theorem_1_1_hyps :
+    IsNontrivialIncreasing ({{0, 1}} : Finset (Finset (Fin 2))) := by
+  rw [isNontrivialIncreasing_iff, isIncreasing_iff]
+  refine ⟨?_, ⟨{0, 1}, mem_singleton_self _⟩, ?_⟩
+  · intro A hA B hAB
+    rw [mem_singleton.mp hA] at hAB
+    rw [mem_singleton]
+    exact eq_of_subset_of_card_le (subset_univ B)
+      (by simpa [show #({0, 1} : Finset (Fin 2)) = 2 by decide] using card_le_card hAB)
+  · intro h
+    have h0 : (∅ : Finset (Fin 2)) ∈ ({{0, 1}} : Finset (Finset (Fin 2))) := h ▸ mem_univ _
+    exact absurd (mem_singleton.mp h0) (by decide)
 
 end Papers.arxiv_2203_17207

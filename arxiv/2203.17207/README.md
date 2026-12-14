@@ -2,20 +2,25 @@
 
 > This formalization is of v2 of the paper on arXiv — see [`formalization.yaml`](formalization.yaml) for details. The author(s) may have revised or updated the work since then on arXiv or elsewhere, e.g. a journal publication. Any remarks here refer only to our attempt to formalize this specific version.
 
-Standalone Lean 4 formalization of the combinatorial core of Jinyoung Park and Huy Tuan Pham's
-*A Proof of the Kahn-Kalai Conjecture* (`arXiv:2203.17207v2`). It covers three parts of the
-paper:
+Standalone Lean 4 formalization of Jinyoung Park and Huy Tuan Pham's
+*A Proof of the Kahn-Kalai Conjecture* (`arXiv:2203.17207v2`). It covers the paper's definitions
+and main results:
 
-- **Covers and `p`-smallness (Section 1).** These are the up-set `⟨G⟩`, covers, `p`-smallness,
-  and the product measure `μ_p`. Also included is the trivial lower bound
-  `μ_p(F) ≤ μ_p(⟨G⟩) ≤ ∑_{S ∈ G} p^{|S|}` (`thr.lb`), which gives `q(F) ≤ p_c(F)`.
-- **Minimum fragments and the key lemma (Section 2.1).** This part contains minimum
-  `(S, W)`-fragments and the hypergraphs `𝒢(W)`, `𝒰(W)` and `ℋ'(W)`. It proves the
-  specification argument (Steps 1 and 2) and **Lemma 2.1**, with explicit constants:
+- **Covers, `p`-smallness, and thresholds (Section 1).** The up-set `⟨G⟩`, covers,
+  `p`-smallness, the product measure `μ_p`, the trivial lower bound
+  `μ_p(F) ≤ μ_p(⟨G⟩) ≤ ∑_{S ∈ G} p^{|S|}` (`thr.lb`), existence and uniqueness of the threshold
+  `p_c(F)` via strict monotonicity and continuity of `p ↦ μ_p(F)`, the expectation-threshold
+  `q(F)`, and `ℓ(F)`.
+- **Minimum fragments and the key lemma (Section 2.1).** Minimum `(S, W)`-fragments, the
+  hypergraphs `𝒢(W)`, `𝒰(W)`, and `ℋ'(W)`, the specification argument (Steps 1 and 2), and
+  **Lemma 2.1** with explicit constants:
   `∑_{W ∈ (X choose w)} ∑_{U ∈ 𝒰(W)} p^{|U|} < C(n, w) L^{-0.8 ℓ}`.
-- **The iteration (Section 2.2).** It proves the properties `small`, `capture` and
-  `reduction` of the iteration and **Proposition 2.3**: if `ℓ_γ < 1`, then either
-  `W ∈ ⟨H⟩` or `𝒰_1 ∪ ⋯ ∪ 𝒰_γ` covers `H`.
+- **The iteration and Theorem 1.4 (Section 2.2).** The properties `small`, `capture`, and
+  `reduction`, **Proposition 2.3**, sequential sampling of disjoint subsets `W_1, …, W_γ`
+  (`seqList`), the expectation/Markov assembly, and **Theorem 1.4** (`thm:KK`).
+- **The Kahn–Kalai conjecture (Section 1).** Monotonicity of `k ↦ ℙ(X_k ∈ F)`, Chebyshev
+  concentration for `|X_{p'}|`, and **Theorem 1.1** (`thm:KKC`):
+  `p_c(F) ≤ K q(F) log ℓ(F)`.
 
 ## Source & Attribution
 
@@ -34,22 +39,15 @@ paper:
 
 ## Scope
 
-This is a **partial** formalization. The following are **out of scope**:
+This formalization covers the paper's main theorems in full:
+- **Theorem 1.1** (`thm:KKC`, the Kahn–Kalai conjecture: `p_c(F) ≤ K q(F) log ℓ(F)`), including
+  existence and uniqueness of `p_c(F)`, monotonicity of `k ↦ ℙ(X_k ∈ F)`, and Chebyshev
+  concentration for `|X_{p'}|`.
+- **Theorem 1.4** (`thm:KK`), including Lemma 2.1 (`L ≥ 2^30`), Proposition 2.3, sequential
+  sampling of disjoint subsets `W_1, …, W_γ`, and the expectation/Markov assembly.
 
-- Theorem 1.1 (the Kahn–Kalai conjecture, `p_c(F) ≤ K q(F) log ℓ(F)`) and Theorem 1.3. Their
-  proofs combine the results formalized here with probabilistic steps that are not formalized:
-  - the distribution of the random sets `W_i` and of their union;
-  - the asymptotic estimate `(exp.cost)` for the choice of `L_i`;
-  - the concentration bound used to pass from `X_m` to `X_p`;
-  - the existence and uniqueness of the threshold `p_c(F)`.
-- Theorem 1.2 (the fractional version of Frankston, Kahn, Narayanan and Park), and
-  Conjecture 1.4 of Talagrand, which are cited.
-
-The proof's own deterministic steps are formalized in full:
-- Lemma 2.1, with an explicit constant `L ≥ 2^30`;
-- the one-round Markov step (`⋆`);
-- Proposition 2.3, which holds for every choice of the sets `W_i`, so in particular for the
-  random choice in the paper.
+Cited background results from prior work—Theorem 1.2 (the fractional version of Frankston, Kahn,
+Narayanan and Park) and Conjecture 1.4 of Talagrand—are out of scope.
 
 ## Main Results
 
@@ -70,6 +68,10 @@ The proof's own deterministic steps are formalized in full:
 | `small`, `capture`, `reduction` (iterated) | `Papers.arxiv_2203_17207.isBounded_hseq`, `Papers.arxiv_2203_17207.union_mem_up_of_mem_hseq`, `Papers.arxiv_2203_17207.isCover_useq_union_hseq` |
 | Proposition 2.3 (`obs.term`) | `Papers.arxiv_2203_17207.prop_2_3` |
 | Proposition 2.3 with `cost.large` | `Papers.arxiv_2203_17207.prop_2_3_cost` |
+| Sequential sampling `(W_1, …, W_γ)` | `Papers.arxiv_2203_17207.seqList`, `Papers.arxiv_2203_17207.sum_seqList_cost_useq_lt` |
+| **Theorem 1.4** (`thm:KK`) | `Papers.arxiv_2203_17207.theorem_1_4` |
+| `p_c(F)` existence & uniqueness, `q(F)`, `ℓ(F)` | `Papers.arxiv_2203_17207.threshold`, `Papers.arxiv_2203_17207.existsUnique_threshold`, `Papers.arxiv_2203_17207.expThreshold`, `Papers.arxiv_2203_17207.ell` |
+| **Theorem 1.1** (`thm:KKC`, Kahn–Kalai) | `Papers.arxiv_2203_17207.theorem_1_1` |
 
 Non-vacuity witnesses for the theorems with custom predicates are in
 `Papers/arxiv_2203_17207/NonVacuity.lean`.
@@ -88,10 +90,12 @@ quantifiers and conventions explicit:
    paper omits floors and ceilings, so `w = L p n` is generalized to any integer `w` with
    `L p n ≤ w ≤ n`. Lemma 2.1 is stated for real `ℓ ≥ 1`, which covers every round
    `ℓ_{i-1} = 0.9^{i-1} ℓ` of the iteration, since `ℓ_{γ-1} ≥ 1`.
-3. **Expectations.** Lemma 2.1 is stated in its equivalent summed form `lem.alt`, a sum over all
-   `w`-subsets `W` of `X`. The proof also yields the exact bound
-   `∑_W ∑_{U ∈ 𝒰(W)} p^{|U|} ≤ ∑_{0.9 ℓ ≤ m ≤ ℓ} p^m 2^ℓ C(n, w + m)`
-   (`sum_cost_fragCover_le`).
+3. **Expectations and sequential sampling.** Lemma 2.1 is stated in its equivalent summed form
+   `lem.alt`, a sum over all `w`-subsets `W` of `X`. In `TheoremKK.lean`, sequential sampling of
+   `W_1, …, W_γ` is modeled by `seqList`, whose union fibers uniformly over `m`-subsets of `X`
+   (`card_seqList_filter_eq`), avoiding heavy measure-theoretic boilerplate.
 4. **Determinism of the iteration.** The sets `W_i` are arbitrary in `prop_2_3`. Pairwise
    disjointness and uniform randomness are not needed for Proposition 2.3 or for the
    properties `small`, `capture` and `reduction`.
+5. **Concentration in `Theorem 1.1`.** In the derivation of `thm:KKC` from `thm:KK`, `ℙ(|X_{p'}| ≥ m) > 2/3`
+   is proved via Chebyshev's inequality (`chebyshev_binom`) using `|X| q > 1/2` and `L ≥ 2^30`.
