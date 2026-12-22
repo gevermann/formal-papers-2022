@@ -44,10 +44,6 @@ automation:
 
 status:
   scope: "partial (game model, Algorithm 1, Lemma 1, Theorem 1 counterexample/repair + output-size/parameter bounds, Theorem 2 sandwich + m-copy amplification + 1+1/390 multiplicative gap transfer, Lemma 2, Lemma 3, and Theorem 3; Turing-machine polytime/FPT computability and NP-/W[2]-hardness omitted)"
-  axioms:
-    - propext
-    - Classical.choice
-    - Quot.sound
   sorry_count: 0
   sorry_in_definitions: 0
 
